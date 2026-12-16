@@ -2541,8 +2541,9 @@
   });
   function btns(list){
     return '<div class="row">' + list.map(function(b){
-      var cls = (b.kind === 'link' ? 'btn btn--link btn--sm' : b.kind === 'secondary' ? 'btn btn--secondary btn--sm' : 'btn btn--primary btn--sm') + ' btn--pill';
-      if (b.ai !== false && (b.ai || b.icon === 'stars' || AI_BTN.test(b.label))) cls += ' btn--ai';
+      /* Only AI actions are pills (btn--ai); plain actions such as Upload Files keep the regular shape. */
+      var cls = (b.kind === 'link' ? 'btn btn--link btn--sm' : b.kind === 'secondary' ? 'btn btn--secondary btn--sm' : 'btn btn--primary btn--sm');
+      if (b.ai !== false && (b.ai || b.icon === 'stars' || AI_BTN.test(b.label))) cls += ' btn--ai btn--pill';
       return '<button class="' + cls + '" type="button" data-chat="' + reg(b.fn) + '">' + (b.icon ? icon(b.icon) : '') + b.label + '</button>';
     }).join('') + '</div>';
   }
