@@ -4590,7 +4590,13 @@
       'Campaigns 2027':{ n:24, mod:'Mar 12, 2027', kids:{ 'Sol Platinum Launch':{ n:31, mod:'Mar 3, 2027', kids:{} }, 'Site Home Redesign':{ n:12, mod:'Feb 20, 2027', kids:{} } } },
       'Brand Assets':{ n:112, mod:'Jan 28, 2027', kids:{} }, 'Email Templates':{ n:18, mod:'Feb 2, 2027', kids:{} }, 'Social Media':{ n:46, mod:'Mar 9, 2027', kids:{} } } },
     'Products':{ sp:['P','warning'], desc:'Product pages and catalogs', kids:{ 'Cards':{ n:14, mod:'Feb 11, 2027', kids:{} }, 'Insurance':{ n:9, mod:'Jan 19, 2027', kids:{} } } },
-    'Legal':{ sp:['L','danger'], desc:'Legal notes and terms', kids:{ 'Terms and Conditions':{ n:22, mod:'Mar 1, 2027', kids:{} }, 'Rates 2027':{ n:6, mod:'Jan 5, 2027', kids:{} } } } } };
+    'Legal':{ sp:['L','danger'], desc:'Legal notes and terms', kids:{ 'Terms and Conditions':{ n:22, mod:'Mar 1, 2027', kids:{} }, 'Rates 2027':{ n:6, mod:'Jan 5, 2027', kids:{} } } },
+    'Brand':{ sp:['B','info'], desc:'Brand guidelines and assets', kids:{ 'Guidelines':{ n:8, mod:'Feb 4, 2027', kids:{} } } },
+    'Corporate Communications':{ sp:['C','secondary'], desc:'Press releases and news', kids:{ 'Press Releases':{ n:31, mod:'Mar 10, 2027', kids:{} } } },
+    'Customer Support':{ sp:['C','success'], desc:'Help articles and FAQs', kids:{ 'Help Center':{ n:140, mod:'Mar 11, 2027', kids:{} } } },
+    'Investor Relations':{ sp:['I','secondary'], desc:'Reports and results', kids:{ 'Quarterly Results':{ n:12, mod:'Jan 30, 2027', kids:{} } } },
+    'Partners':{ sp:['P','info'], desc:'Co-branded campaigns with partners', kids:{ 'Airlines':{ n:9, mod:'Feb 18, 2027', kids:{} } } },
+    'Regional — Brazil':{ sp:['R','warning'], desc:'Local campaigns for Brazil', kids:{ 'Campaigns 2027':{ n:5, mod:'Mar 2, 2027', kids:{} } } } } };
   var FS = { path:[], sel:null, adding:false };
   function fNode(path){ var n = CMS_FOLDERS; path.forEach(function(p){ n = n.kids[p]; }); return n; }
   function folderOpen(onPick, path){ FS = { path:path || [], sel:null, adding:false, onPick:onPick || null }; folderRender(); openModal('m-folder'); }
@@ -4748,13 +4754,29 @@
                 bot('OK: I leave ' + (one ? 'it' : 'them') + ' out. ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
     }, 1800);
   }
-  /* MVP "where": a space selector when there are several, then a new folder for the project or the folder selector, opened in that space */
+  /* A space selector in a chat message: an autocomplete (type to filter), because a person can have many spaces. Picking a space answers. */
+  function spaceField(spaces, fn){
+    var id = 'sf' + (++Chat.n);
+    (window.__sf = window.__sf || {})[id] = fn;
+    return '<div class="input input--sm" data-sf="' + id + '"><label class="input__label" for="' + id + '">Space</label><div class="autocomplete">' +
+      '<input class="input__field autocomplete__field" type="text" id="' + id + '" placeholder="Search spaces" autocomplete="off" role="combobox" aria-expanded="false">' +
+      '<span class="autocomplete__caret">' + icon('caret-double-l') + '</span></div>' +
+      '<ul class="dropdown autocomplete__menu" role="listbox" style="display: none;">' + spaces.map(function(sp){ return '<li><button class="dropdown__item" type="button" role="option" data-sf-pick="' + esc(sp) + '">' + esc(sp) + '</button></li>'; }).join('') + '</ul></div>';
+  }
+  function sfShow(w, on){ var m = $('.autocomplete__menu', w), f = $('.autocomplete__field', w); m.style.display = on ? '' : 'none'; f.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  document.addEventListener('focusin', function(e){ var w = e.target.closest && e.target.closest('[data-sf]'); if (w && e.target.classList.contains('autocomplete__field')) sfShow(w, true); });
+  document.addEventListener('input', function(e){ var w = e.target.closest && e.target.closest('[data-sf]'); if (!w) return; var q = e.target.value.trim().toLowerCase(), any = false;
+    $$('[data-sf-pick]', w).forEach(function(b){ var on = b.getAttribute('data-sf-pick').toLowerCase().indexOf(q) > -1; b.parentNode.style.display = on ? '' : 'none'; if (on) any = true; }); sfShow(w, any); });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-sf-pick]');
+    if (b) { var w = b.closest('[data-sf]'), f = $('.autocomplete__field', w), sp = b.getAttribute('data-sf-pick'); f.value = sp; f.disabled = true; sfShow(w, false); window.__sf[w.getAttribute('data-sf')](sp); return; }
+    $$('[data-sf]').forEach(function(w){ if (!w.contains(e.target)) sfShow(w, false); });
+  });
+  /* MVP "where": the space (selector, when there are several), then a new folder for the project or the folder selector, opened in that space */
   function stepMvpWhere(){
     var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids);
     if (spaces.length === 1) { c.space = spaces[0]; bot('I create them in <strong>' + esc(spaces[0]) + '</strong>, your only space.'); think(700, stepMvpFolder); return; }
-    var m = bot('Where do I create them? Choose the space:', btns(spaces.map(function(sp){
-      return { label:sp, kind:'secondary', ai:false, fn:function(){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); } }; })));
-    m.classList.add('whereask');
+    bot('Where do I create them? Choose the space:', spaceField(spaces, function(sp){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); }));
   }
   function stepMvpFolder(){
     var c = cmpS(), sp = c.space, nf = sp === 'Marketing' ? 'Marketing › Campaigns 2027 › ' + c.name : sp + ' › ' + c.name;
