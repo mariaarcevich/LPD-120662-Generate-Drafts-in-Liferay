@@ -4694,7 +4694,7 @@
       m.remove(); if (sid !== Chat.sid) return;
       c.gone = c.gone || {}; Object.keys(c.skip || {}).forEach(function(k){ if (c.skip[k]) c.gone[k] = true; });
       if (c.scriptsNow) { c.ranScripts = cmpScriptIds(); c.ranScripts.forEach(function(id){ c.scripted[id] = true; }); } else c.ranScripts = [];
-      ids.forEach(function(id){ c.drafted[id] = true; if (!c.assigned) { var k = cmpFind(id, c.proj); k.aiDone = true; k.sug = ''; k.who = ''; } }); c.runDone = true; if (c.view !== 'task') { c.view = 'project'; c.tab = 'tasks'; } renderCmp();
+      ids.forEach(function(id){ c.drafted[id] = true; }); cmpAssignMe(ids); c.runDone = true; if (c.view !== 'task') { c.view = 'project'; c.tab = 'tasks'; } renderCmp();
       contentDone(ids);
     }, 3600);
   }
@@ -4706,12 +4706,15 @@
       : c.folder ? (c.newFolder ? 'a new folder, ' : '') + goA('contents', esc(c.folder)) : (c.space || 'Marketing') + ' (' + goA('contents', 'Contents') + (fi.length ? ' and ' + goA(opens('Opens Files in ' + (c.space || 'Marketing') + '.'), 'Files') : '') + ')';
     var made = ids.map(function(id){ var t = cmpFind(id, c.proj), x = CONTENT[id], n = x.img ? cmpFileCount([id]) : cmpDraftCount([id]); return [x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'web-content', t.t, n + (x.img ? (n === 1 ? ' file' : ' files') : n === 1 ? ' draft' : ' drafts') + (cmpSkipN(id) ? '' : ' · ' + esc(t.needs.join(', '))), 'task:' + id]; });
     bot('Done: I created ' + cmpDraftCount(ci) + (cmpDraftCount(ci) === 1 ? ' content' : ' contents') + (fi.length ? ' and ' + cmpFileCount(fi) + ' files' : '') + ' as draft' + (cmpDraftCount(ci) + cmpFileCount(fi) === 1 ? '' : 's') + ' in ' + where + (ids.length === 1 ? ', and attached it to its subtask, which is now In Progress.' : ', and attached each one to its subtask, which is now In Progress.') +
-      (!c.assigned ? ' ' + (ids.length === 1 ? 'It doesn\'t' : 'They don\'t') + ' need an owner: ' + (ids.length === 1 ? 'it is' : 'they are') + ' ready for you to review, and nothing is published until it is approved.'
-        : ids.length === 1 ? ' I asked ' + (Object.keys(people)[0] || 'its owner') + ' to review it; nothing is published until they approve.' : ' I asked ' + Object.keys(people).length + (Object.keys(people).length === 1 ? ' owner' : ' owners') + ' to review them; nothing is published until they approve.') + ' Each draft is linked to its subtask and to the project: you find them all in the project\'s ' + goA('project:assets', 'Assets') + (c.linkedNow && c.linkedNow.length ? ', with the ' + (c.linkedNow.length === 1 ? 'one' : c.linkedNow.length) + ' you already had that I linked' : '') + '. Open each subtask to see its drafts:' + (c.ranScripts && c.ranScripts.length ? ' I can\'t create ' + (c.ranScripts.length > 1 ? 'pages or videos' : c.ranScripts[0] === 's23' ? 'pages' : 'videos') + ' here, so I also wrote ' + c.ranScripts.map(function(id){ return goA('script:' + id, id === 's23' ? 'the page script for the landing page' : 'the storyboards for the reels'); }).join(' and ') + ', as ' + (c.dest === 'drive' ? 'Google Docs' : 'Basic Content') + '.' : ''), madeList(made));
+      cmpAssignedTxt() + ' Nothing is published until ' + (ids.length === 1 ? 'it is' : 'they are') + ' approved.' + ' Each draft is linked to its subtask and to the project: you find them all in the project\'s ' + goA('project:assets', 'Assets') + (c.linkedNow && c.linkedNow.length ? ', with the ' + (c.linkedNow.length === 1 ? 'one' : c.linkedNow.length) + ' you already had that I linked' : '') + '. Open each subtask to see its drafts:' + (c.ranScripts && c.ranScripts.length ? ' I can\'t create ' + (c.ranScripts.length > 1 ? 'pages or videos' : c.ranScripts[0] === 's23' ? 'pages' : 'videos') + ' here, so I also wrote ' + c.ranScripts.map(function(id){ return goA('script:' + id, id === 's23' ? 'the page script for the landing page' : 'the storyboards for the reels'); }).join(' and ') + ', as ' + (c.dest === 'drive' ? 'Google Docs' : 'Basic Content') + '.' : ''), madeList(made));
     cmpNextQuick();
   }
 
   /* ═════════ Generate Drafts in Liferay · MVP: one task or subtask at a time; existing structures only; the person types where ═════════ */
+  /* Completing a task assigns it, and each subtask the AI drafted, to the person who used the AI, so it is recorded who made the changes. No chat step. */
+  function cmpAssignMe(ids){ var c = cmpS(), me = PERSONAS[S.persona || 'paula'].name, sc = c.scope && !Array.isArray(c.scope) ? [c.scope] : (c.scope || []);
+    sc.concat(ids).forEach(function(id){ var k = cmpFind(id, c.proj); if (k) { k.who = me; k.aiDone = false; k.sug = ''; } }); }
+  function cmpAssignedTxt(){ var c = cmpS(), t = c.scope && !Array.isArray(c.scope) ? cmpFind(c.scope, c.proj) : null; return ' I assigned ' + (t ? '<strong>' + esc(t.t) + '</strong>' + (cmpParent(t.id, c.proj) ? '' : ' and the subtasks I drafted') : 'the subtasks I drafted') + ' to you, so it is recorded who made the changes.'; }
   var MVP_WHERE = 'Marketing › Campaigns 2027 › Sol Viagens — Férias de Julho';
   function cmpMvpNext(){
     var c = cmpS();
@@ -4768,13 +4771,13 @@
     var m = working('Creating ' + nc + (nc === 1 ? ' content' : ' contents') + ' as drafts...'), sid = Chat.sid;
     setTimeout(function(){
       m.remove(); if (sid !== Chat.sid) return;
-      ids.forEach(function(id){ c.drafted[id] = true; }); c.runDone = true; renderCmp();
+      ids.forEach(function(id){ c.drafted[id] = true; }); cmpAssignMe(ids); c.runDone = true; renderCmp();
       var where = c.folder ? (c.newFolder ? 'a new folder, ' : '') + goA('contents', esc(c.folder)) : goA('contents', esc(c.space));
       var rows = [];
       ids.forEach(function(id){ var x = CONTENT[id], t = cmpFind(id, c.proj), k = x.d.length + (x.extra || 0);
         for (var i = 0; i < k; i++) { if (cmpGone(id, i)) continue; rows.push(['web-content', cmpTitle(id, i), esc(draftStruct(id, i < x.d.length ? x.d[i] : [cmpTitle(id, i)])) + ' · ' + esc(t.t), 'draft:' + id + ':' + Math.min(i, x.d.length - 1)]); } });
       var left = (c.mvpImg || []).concat(mvpNoFit().filter(function(id){ return !c.pick[id]; }));
-      bot('Done: I created ' + nc + (nc === 1 ? ' content' : ' contents') + ' as drafts in ' + where + ', and linked ' + (nc === 1 ? 'it' : 'each one') + ' to ' + (ids.length === 1 ? 'its subtask' : 'its subtask') + ' and to the project, with the task\'s persona and funnel stage, so ' + (nc === 1 ? 'it counts' : 'they count') + ' in the project\'s ' + goA('project:assets', 'Assets') + '. Nothing is published.' +
+      bot('Done: I created ' + nc + (nc === 1 ? ' content' : ' contents') + ' as drafts in ' + where + ', and linked ' + (nc === 1 ? 'it' : 'each one') + ' to ' + (ids.length === 1 ? 'its subtask' : 'its subtask') + ' and to the project, with the task\'s persona and funnel stage, so ' + (nc === 1 ? 'it counts' : 'they count') + ' in the project\'s ' + goA('project:assets', 'Assets') + '.' + cmpAssignedTxt() + ' Nothing is published.' +
         (left.length ? ' ' + mvpSubs(left) + (left.length === 1 ? ' stays' : ' stay') + ' without a draft.' : ''), madeList(rows));
       setQuick([]);
     }, 3000);
