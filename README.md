@@ -16,5 +16,5 @@ Drafts are created only in Liferay CMS. Creating them in Google Drive is a separ
 
 ## Design
 
-- Figma: [AI Use Cases in Liferay · LPD-120662](https://www.figma.com/design/yONBp5dNrvS29pjxmsIACN/AI-Use-Cases-in-Liferay?node-id=36-2)
+- Figma: [AI-assisted content lifecycle for marketing teams · LPD-120662](https://www.figma.com/design/yONBp5dNrvS29pjxmsIACN/AI-assisted-content-lifecycle-for-marketing-teams?node-id=37-4)
 - Built with Lexicon Vanilla (plain HTML + CSS, Lexicon tokens and icons). Opens without a server.
