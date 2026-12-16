@@ -502,7 +502,7 @@
               <button class="btn btn--primary btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>New<svg class="lexicon-icon lexicon-icon-sm"><use href="#caret-bottom"></use></svg></button>
               <ul class="dropdown dropdown--end" role="menu" style="min-width: 280px;">
                 <li><button class="dropdown__item" type="button" role="menuitem"><svg class="lexicon-icon dropdown__item-icon"><use href="#archive"></use></svg>Project</button></li>
-                <li><button class="dropdown__item" type="button" role="menuitem" data-chat-goal="idea" data-menu-close>
+                <li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-chat-goal="idea" data-menu-close>
                   <svg class="lexicon-icon dropdown__item-icon"><use href="#stars"></use></svg>
                   <span class="dropdown__item-text">Generate Project from Briefing<span class="dropdown__item-description">Upload campaign documents, and AI plans the project</span></span>
                 </button></li>
@@ -816,7 +816,7 @@
                 <svg class="lexicon-icon dropdown__item-icon"><use href="#pencil"></use></svg>
                 <span class="dropdown__item-text">Write Instruction</span>
               </button></li>
-              <li><button class="dropdown__item" type="button" role="menuitem" data-open-brand>
+              <li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-open-brand>
                 <svg class="lexicon-icon dropdown__item-icon"><use href="#stars"></use></svg>
                 <span class="dropdown__item-text">Learn the Brand from Documents
                   <span class="dropdown__item-description">AI reads your brand guide and proposes the rules.</span></span>
@@ -3604,7 +3604,7 @@
     var needs = cmpNeeds(t, mode);
     var aiMenu = mode === 'project' && cmpLeft(t.id).length;
     var actions = aiMenu ? '<td class="table__cell--gutter"><div class="menu-anchor" data-menu><button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Actions for ' + esc(t.t) + '" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>' + icon('ellipsis-v') + '</button>' +
-      '<ul class="dropdown dropdown--end" role="menu" style="min-width: 200px;"><li><button class="dropdown__item" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (lvl === 1 ? 'Complete Task' : 'Complete Subtask') + '</button></li>' +
+      '<ul class="dropdown dropdown--end" role="menu" style="min-width: 200px;"><li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (lvl === 1 ? 'Complete Task' : 'Complete Subtask') + '</button></li>' +
       '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('pencil', 'dropdown__item-icon') + 'Edit</button></li></ul></div></td>' : KEBAB;
     return '<tr' + (mode === 'review' && !t.inc ? ' class="is-excluded"' : '') + ' aria-level="' + lvl + '"' + (kids ? ' aria-expanded="' + open + '"' : '') + '>' +
       '<td class="table__cell--gutter">' + box + '</td>' +
@@ -3694,7 +3694,7 @@
     var ai = par ? !!(x && x.d && !cmpDone(t.id)) : !!cmpLeft(t.id).length;
     return '<span class="menu-anchor" data-menu><button class="cms-breadcrumb__action" type="button" aria-label="More Actions" aria-haspopup="menu" aria-expanded="false" data-menu-trigger><svg class="lexicon-icon lexicon-icon-sm"><use href="#ellipsis-v"></use></svg></button>' +
       '<ul class="dropdown" role="menu" style="min-width: 200px;">' +
-      (ai ? '<li><button class="dropdown__item" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (par ? 'Complete Subtask' : 'Complete Task') + '</button></li><li class="dropdown__divider" role="separator"></li>' : '') +
+      (ai ? '<li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (par ? 'Complete Subtask' : 'Complete Task') + '</button></li><li class="dropdown__divider" role="separator"></li>' : '') +
       '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('pencil', 'dropdown__item-icon') + 'Edit</button></li>' +
       '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('trash', 'dropdown__item-icon') + 'Delete</button></li></ul></span>';
   }

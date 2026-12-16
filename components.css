@@ -7251,6 +7251,16 @@ body.ai-chat-expanded { padding-right: 480px; }
 .btn--link.btn--ai:hover,
 .btn--link.btn--ai:focus-visible     { color: var(--color-chart-purple-d1); }
 .btn--link.btn--ai:active            { color: var(--color-chart-purple-d2); }
+/* AI action inside a dropdown menu: purple text and icon, like .btn--borderless.btn--ai.
+   <li><button class="dropdown__item dropdown__item--ai"><svg class="lexicon-icon dropdown__item-icon"><use href="#stars"></use></svg>Complete Task</button></li> */
+.dropdown__item--ai,
+.dropdown__item--ai .dropdown__item-icon { color: var(--color-chart-purple); }
+.dropdown__item--ai:hover,
+.dropdown__item--ai:focus-visible,
+.dropdown__item--ai:active { background: var(--color-chart-purple-l5); color: var(--color-chart-purple-d2); }
+.dropdown__item--ai:hover .dropdown__item-icon,
+.dropdown__item--ai:focus-visible .dropdown__item-icon,
+.dropdown__item--ai:active .dropdown__item-icon { color: var(--color-chart-purple-d2); }
 
 /* ─────────────────────────────────────────────────────────────────────────
    Control Menu toggle button, pressed state — LOCAL ADDITION (2026-11-26)
