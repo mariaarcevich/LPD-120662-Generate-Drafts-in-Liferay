@@ -504,7 +504,7 @@
                 <li><button class="dropdown__item" type="button" role="menuitem"><svg class="lexicon-icon dropdown__item-icon"><use href="#archive"></use></svg>Project</button></li>
                 <li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-chat-goal="idea" data-menu-close>
                   <svg class="lexicon-icon dropdown__item-icon"><use href="#stars"></use></svg>
-                  <span class="dropdown__item-text">Generate Project from Briefing<span class="dropdown__item-description">Upload campaign documents, and AI plans the project</span></span>
+                  Generate Project from Briefing
                 </button></li>
               </ul>
             </div>
@@ -614,10 +614,10 @@
               <h2 class="cmp-h">Goals</h2>
               <ul class="m-0" id="cmp-d-goals"></ul>
             </section>
-            <section class="stack stack--sm">
+            <section class="stack stack--sm" data-mvp-hide>
               <div class="row row--between">
                 <h2 class="cmp-h" id="cmp-d-docs-title">Attachments (0)</h2>
-                <div class="menu-anchor" data-menu>
+                <div class="menu-anchor" data-menu data-mvp-hide>
                   <button class="btn btn--secondary btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>Add Attachments<svg class="lexicon-icon lexicon-icon-sm"><use href="#caret-bottom"></use></svg></button>
                   <ul class="dropdown dropdown--end" role="menu" style="min-width: 180px;">
                     <li><button class="dropdown__item" type="button" role="menuitem" data-cmp-add-docs><svg class="lexicon-icon dropdown__item-icon"><use href="#upload"></use></svg>Upload</button></li>
@@ -1706,7 +1706,7 @@
         <div class="ai-chat__attachments" id="chat-attachments" aria-label="Attached Files" hidden></div>
         <textarea class="ai-chat__composer-field" id="chat-input" rows="2" placeholder="Ask me anything..." aria-label="Message"></textarea>
         <div class="ai-chat__composer-bar">
-          <div class="menu-anchor" data-menu>
+          <div class="menu-anchor" data-menu data-mvp-hide>
             <button class="btn btn--borderless btn--xs btn--icon" type="button" aria-label="Add Files" title="Add Files" aria-haspopup="menu" aria-expanded="false" data-menu-trigger><svg class="lexicon-icon lexicon-icon-sm"><use href="#paperclip"></use></svg></button>
             <ul class="dropdown dropdown--up" role="menu" style="left: 0; right: auto; min-width: 260px;">
               <li><button class="dropdown__item" type="button" role="menuitem" data-bring="files"><svg class="lexicon-icon dropdown__item-icon"><use href="#upload"></use></svg>Upload from Your Computer</button></li>
@@ -2592,7 +2592,7 @@
     bot(ctx === 'make' && P().hello ? P().hello : CTX[ctx].hello.replace('Hi Ana.', 'Hi ' + P().first + '.'));
     var g = ctx === 'make' ? (S.persona === 'bruno' ? ['mock'] : S.persona === 'carla' ? ['brief'] : ['make','mock','brief']) : ctx === 'aihub' ? ['brand'] : ctx === 'cmp' ? (cmpS().created ? (AGENT_SCOPE === 'briefing' ? ['update'] : ['content', 'update']) : ['idea']) : S.persona === 'paula' ? ['bring'] : ['import'];
     syncDriveDesc();
-    setQuick(g.map(function(k){ return { label:GOALS[k].q, fn:function(){ if (k === 'content') cmpComplete(null); else startGoal(k); } }; }));
+    setQuick(MVP ? [] : g.map(function(k){ return { label:GOALS[k].q, fn:function(){ if (k === 'content') cmpComplete(null); else startGoal(k); } }; }));
     var sid = Chat.sid; if (goal) setTimeout(function(){ if (sid === Chat.sid) startGoal(goal); }, 500);
   }
   function chatClose(){ Chat.sid = (Chat.sid || 0) + 1; $('#ai-chat').hidden = true; document.body.classList.remove('has-ai-chat'); Chat.goal = null; syncChatBtn(); }
@@ -2658,11 +2658,11 @@
   (function(){
     var chat = $('#ai-chat'), drop = $('#chat-drop'), depth = 0;
     function hasFiles(e){ return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') > -1; }
-    chat.addEventListener('dragenter', function(e){ if (!hasFiles(e)) return; e.preventDefault(); depth++; drop.hidden = false; });
-    chat.addEventListener('dragover', function(e){ if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    chat.addEventListener('dragenter', function(e){ if (MVP || !hasFiles(e)) return; e.preventDefault(); depth++; drop.hidden = false; });
+    chat.addEventListener('dragover', function(e){ if (!MVP && hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
     chat.addEventListener('dragleave', function(e){ if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.hidden = true; });
     chat.addEventListener('drop', function(e){
-      if (!hasFiles(e)) return; e.preventDefault(); depth = 0; drop.hidden = true;
+      if (MVP || !hasFiles(e)) return; e.preventDefault(); depth = 0; drop.hidden = true;
       var list = Array.prototype.map.call(e.dataTransfer.files, realFile); if (!list.length) return;
       if (Chat.ctx === 'cmp') attach(list); else bringFrom('files');
     });
@@ -3488,6 +3488,7 @@
 
   /* ═════════ CMP · project from a campaign idea ═════════ */
   var IDEA_DEFAULT = 'Ideia de Campanha — Férias de Julho.pdf', IDEA_FILE = IDEA_DEFAULT;
+  var MVP = false; // true in the Generate Project from Briefing MVP prototype: the simplified first version of agent 1
   var AGENT_SCOPE = 'liferay'; // 'liferay' in the Generate Drafts in Liferay prototype (LPD-120662): drafts only in Liferay CMS, no Google Drive
   var IDEA = [['Goal','15,000 new Sol Viagens cards in July','Campaign idea'], ['Audience','Young travelers, 25 to 35','Campaign idea'], ['Channels','Landing page in 3 languages, 3 emails, Instagram, LinkedIn and paid media','Campaign idea, kickoff notes'], ['Partner','Double miles with a partner airline','Kickoff notes'], ['Launch','Jul 1, 2027','Campaign idea'], ['Budget','R$ 350 mil','Kickoff notes']];
   var IDEA_SOURCES = [['Ideia de Campanha — Férias de Julho.pdf','document-pdf','Campaign idea · 4 pages'], ['Reunião de Kickoff — Notas.docx','document-text','Meeting notes · Apr 2, 2027']];
@@ -3569,7 +3570,7 @@
       T('s73','Brief the event staff','Paula Rocha','Jun 28, 2027')]);
   var CMP_OWNERS = [['Lucas Martins','Paid Media · Marketing'], ['Fernanda Dias','Growth · Marketing']];
   function cmpUnassign(t){ t.sug = t.who; t.who = ''; t.inc = true; t.kids.forEach(function(k){ k.sug = k.who; k.who = ''; k.inc = true; }); return t; }
-  function clonePlan(){ return JSON.parse(JSON.stringify(CMP_PLAN)).map(cmpUnassign); }
+  function clonePlan(){ var p = JSON.parse(JSON.stringify(CMP_PLAN)).map(cmpUnassign); if (MVP) p.forEach(function(t){ t.kids = t.kids.filter(function(k){ return !k.ai; }); }); return p; }
   function cmpS(){ if (!S.cmp) IDEA_FILE = IDEA_DEFAULT; if (!S.cmp) S.cmp = { file:false, planned:false, created:false, view:'list', plan:clonePlan(), open:{}, name:'Sol Viagens — Férias de Julho', proj:[], drafted:{}, pick:null, drafting:false, src:'upload', gsigned:false, gwait:false, sources:[], docs:null, briefs:{} }; return S.cmp; }
   function cmpBrief(id){ var c = cmpS(); return (c.briefs && c.briefs[id]) || TASK_BRIEF[id] || ''; }
   function cmpDlv(t){ return TASK_DLV[t.id] || (t.needs.length ? t.needs.join(', ') : ''); }
@@ -3615,7 +3616,7 @@
   function renderCmp(){
     var c = cmpS();
     $('#cmp-list').hidden = c.view !== 'list'; $('#cmp-project').hidden = c.view !== 'project'; $('#cmp-task').hidden = c.view !== 'task'; if (c.view === 'task') cmpRenderTask();
-    $('#cmp-banner').hidden = c.created || !!c.bannerOff;
+    $('#cmp-banner').hidden = c.created || !!c.bannerOff || MVP;
     $$('#view-cmp [data-nav-drive]').forEach(function(x){ x.hidden = !S.connected; });
     $$('#view-cmp [data-legal-drive]').forEach(function(x){ x.hidden = !!S.noDrive; });
     var pc = cmpCount(c.proj, true);
@@ -3766,7 +3767,7 @@
   });
 
   /* Chat steps · idea */
-  function chatHint(t){ var f = $('#chat-input'); if (f) f.placeholder = t || 'Ask me anything...'; }
+  function chatHint(t){ var f = $('#chat-input'); if (f) f.placeholder = (MVP ? '' : t) || 'Ask me anything...'; }
   function stepIdeaFile(){
     Chat.wait = 'idea'; chatHint('Describe what the project needs...');
     bot('How do you want to start? Upload the campaign documents: a briefing, meeting notes or the full campaign description. You can upload several. Or write below what the project needs: the goal, who it is for, the channels and the launch date.',
@@ -3822,7 +3823,7 @@
     var txt = cmpS().fileSrc === 'text';
     var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ var due = r[0] === 'Launch' && cmpS().due; return '<tr><td class="list-text--strong nowrap">' + (due ? 'Due Date' : r[0]) + '</td><td>' + (due ? esc(cmpS().due) + '<span class="list__subtitle">From your answer</span>' : r[1]) + (txt || due ? '' : '<span class="list__subtitle">' + (cmpS().sources && cmpS().sources.length === 2 && cmpS().sources[1][0] === IDEA_SOURCES[1][0] ? 'From the ' + r[2].replace('Campaign idea', 'campaign idea') : 'From ' + esc(cmpS().sources[0][0])) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
     var src = cmpS().sources || [], sample = src.length === 2 && src[1][0] === IDEA_SOURCES[1][0];
-    bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', folded('Show What I Understood', list));
+    bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', MVP ? '' : folded('Show What I Understood', list));
     think(900, function(){
       var m = working('Planning the project, its tasks and their briefs...'), sid = Chat.sid;
       setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return; cmpS().draft = clonePlan(); cmpS().briefs = {}; stepIdeaReview(); }, 2600);
@@ -3832,7 +3833,7 @@
   function ideaTable(list, isNew){
     return '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th>Task</th><th>Deliverable</th><th>Due Date</th><th class="table__cell--gutter"></th></tr></thead><tbody>' +
       list.map(function(t){
-        return '<tr' + (t.id === isNew ? ' class="is-selected"' : '') + '><td class="list-text--strong"><a href="#" class="table__title" data-idea-ask="' + t.id + '">' + esc(t.t) + '</a><span class="list__subtitle">' + t.kids.length + ' subtasks</span></td><td>' + (TASK_DLV[t.id] ? label(TASK_DLV[t.id], 'secondary') : '<span class="muted">—</span>') + '</td><td class="nowrap">' + t.due.replace(', 2027', '') + '</td>' +
+        return '<tr' + (t.id === isNew ? ' class="is-selected"' : '') + '><td class="list-text--strong">' + (MVP ? esc(t.t) : '<a href="#" class="table__title" data-idea-ask="' + t.id + '">' + esc(t.t) + '</a>') + '<span class="list__subtitle">' + t.kids.length + ' subtasks</span></td><td>' + (TASK_DLV[t.id] ? label(TASK_DLV[t.id], 'secondary') : '<span class="muted">—</span>') + '</td><td class="nowrap">' + t.due.replace(', 2027', '') + '</td>' +
           '<td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Remove ' + esc(t.t) + '" title="Remove" data-idea-remove="' + t.id + '">' + icon('trash') + '</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -3855,12 +3856,13 @@
   function stepIdeaReview(){
     var c = cmpS(), n = cmpCount(c.draft, true);
     Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
-    var m = bot('This is the project I would create, with its description and goals, and ' + n.tasks + ' tasks with ' + n.subs + ' subtasks. Each task has a description and a brief, and the deliverable it produces when it has one. They run from Apr 5 to Jul 15, 2027, so everything is ready for the launch on ' + ((cmpS().due || 'Jul 1').replace(', 2027', '')) + '. I also added 2 Legal reviews, because rates and insurance terms always need one. Nothing is created yet: select a task to see its brief, remove one, ask me to add or change anything, or create the project.',
+    var m = bot('This is the project I would create, with its description and goals, and ' + n.tasks + ' tasks with ' + n.subs + ' subtasks. Each task has a description and a brief, and the deliverable it produces when it has one. They run from Apr 5 to Jul 15, 2027, so everything is ready for the launch on ' + ((cmpS().due || 'Jul 1').replace(', 2027', '')) + (MVP ? '. Nothing is created yet: remove a task, tell me what to add or change, or create the project.' : '. I also added 2 Legal reviews, because rates and insurance terms always need one. Nothing is created yet: select a task to see its brief, remove one, ask me to add or change anything, or create the project.'),
       ideaProposal() + ideaTable(c.draft) + ideaReviewActions());
     m.classList.add('ideareview');
     ideaQuick();
   }
   function ideaQuick(){
+    if (MVP) return setQuick([]);
     var q = [];
     if (!cmpFind('t7', cmpS().draft)) q.push({ label:'Add a Task for Airport Events', fn:function(){ ideaAddEvents('Add a task for the events at the airports.'); } });
     var e4 = cmpFind('s31', cmpS().draft); if (e4 && !cmpS().four) q.push({ label:'Make It 4 Emails', fn:function(){ ideaFourEmails('Make it 4 emails: add a last-chance email.'); } });
@@ -3969,17 +3971,23 @@
     });
   }
   function ideaReviewText(t){
-    var ask = ideaAskedTask(t); if (ask) return ideaExplain(ask, t);
+    var ask = MVP ? null : ideaAskedTask(t); if (ask) return ideaExplain(ask, t);
     if (/airport|aeroport|aeropuert|event/i.test(t) && !cmpFind('t7', cmpS().draft)) return ideaAddEvents(t);
     if (/remove|delete|drop|quita|elimina|borra/i.test(t)) { var rm = IDEA_KEYS.filter(function(k){ return k[1].test(t) && cmpFind(k[0], cmpS().draft); })[0]; if (rm) return ideaRemove(rm[0], t); }
     if (/4|four|cuatro/i.test(t) && /e-?mail|correo/i.test(t) && !cmpS().four) return ideaFourEmails(t);
-    user(t); think(900, function(){ bot('In this prototype I can explain any task (select its name or ask about it), remove a task, add a task for the events at the airports and make the email sequence 4 emails. Try that, or create the project.'); });
+    user(t); think(900, function(){ bot(MVP ? 'In this prototype I can remove a task, add a task for the events at the airports and make the email sequence 4 emails. Try that, or create the project.' : 'In this prototype I can explain any task (select its name or ask about it), remove a task, add a task for the events at the airports and make the email sequence 4 emails. Try that, or create the project.'); });
   }
   function stepIdeaCreated(){
     var c = cmpS(), n = cmpCount(c.proj, true);
     ideaLock();
     var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project' : 'The ' + nd + ' documents are attached to the project';
     var made = madeList([['archive', c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
+    if (MVP) {
+      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it.',
+        madeList([['archive', c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]));
+      setQuick([]);
+      return;
+    }
     if (AGENT_SCOPE === 'briefing') {
       bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it. ' + docsTxt + ', so the next steps can use ' + (nd === 1 ? 'it' : 'them') + ' as context. When you have new material, such as meeting notes or an updated briefing, share it and I suggest updates to these tasks.', made);
       setQuick([{ label:GOALS.update.q, fn:function(){ startGoal('update'); } }]);
@@ -4691,6 +4699,7 @@
   $$('#flow-menu [data-step]').forEach(function(b){ b.addEventListener('click', function(){ var v = b.getAttribute('data-step'); go(/^g/.test(v) ? v : +v); }); });
 
   var h = /step-([1-8]|g\d+)/.exec(location.hash);
+  if (MVP) $$('[data-mvp-hide]').forEach(function(x){ x.hidden = true; });
   reset(); go(h && GUIDED[h[1]] ? h[1] : 'g9');
 })();
 </script>
