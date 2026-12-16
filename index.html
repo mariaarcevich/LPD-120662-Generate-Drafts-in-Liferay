@@ -2488,7 +2488,7 @@
   var CTX = {
     cms:   { label:'Marketing › Contents', icon:'catalog', hello:'Hi Ana. You are in Marketing › Contents. What do you need?' },
     aihub: { label:'AI Hub › Agent Builder', icon:'magic', hello:'Hi Ana. You are in AI Hub › Agent Builder. What do you need?' },
-    cmp:   { label:'Projects', icon:'archive', hello:'Hi Ana. I can turn a campaign idea into a project, planning every task and subtask for you to review, and complete the tasks and subtasks of your projects by writing their drafts in Liferay. Share a document, tell me what the project needs, or ask me to complete a task.' },
+    cmp:   { label:'Projects', icon:'archive', hello:'Hi Ana. I can plan a project from your campaign idea, or complete its tasks by writing their drafts in Liferay. Share a document, tell me what you need, or ask me to complete a task.' },
     make:  { label:'Site Generator', icon:'magic', hello:'Hi Ana. I can help you set up the generation, bring documents from Google Drive as references and, once the pages exist, refine them. Try commands like "Make the banner smaller" or "Use 3 images in the carousel".' }
   };
   var GOALS = {
@@ -3783,8 +3783,8 @@
   function stepIdeaFile(){
     Chat.wait = 'idea'; chatHint('Describe what the project needs...');
     /* MVP: one document only. */
-    bot(MVP ? 'How do you want to start? Upload the campaign document: a briefing, meeting notes or the full campaign description, in one file. Or write below what the project needs: the goal, who it is for, the channels and the launch date.'
-      : 'How do you want to start? Upload the campaign documents: a briefing, meeting notes or the full campaign description. You can upload several. Or write below what the project needs: the goal, who it is for, the channels and the launch date.',
+    bot(MVP ? 'Upload the campaign document, or tell me what the project needs: the goal, the audience, the channels and the launch date.'
+      : 'Upload the campaign documents, or tell me what the project needs: the goal, the audience, the channels and the launch date.',
       btns([{ label: MVP ? 'Upload File' : 'Upload Files', icon:'upload', kind:'secondary', fn:function(){ var cf = cmpS().conflict, src = MVP ? IDEA_SOURCES.slice(0, 1) : cf ? IDEA_CONFLICT : IDEA_SOURCES; cmpSetFile(IDEA_DEFAULT, 'upload'); cmpS().sources = src.slice();
         userFiles(src);
         think(1500, cf ? stepIdeaConflict : stepIdeaPlan); } }]));
@@ -3797,21 +3797,21 @@
   function dueLabel(t){ var d = (t || '').match(DATE_RX); return d ? (t.length <= 24 ? t.replace(/\.$/, '') : d[0]) : ''; }
   function stepIdeaDue(again){
     Chat.wait = 'due'; chatHint('Type the due date...');
-    var m = bot(again ? 'I couldn’t find a date in that. What is the project’s due date?' :
-      'Got it. Before I plan the project, I need one required detail that your description doesn’t give: <strong>the due date</strong>. I schedule every task backwards from it. What is the project’s due date?',
+    var m = bot(again ? 'I couldn’t find a date. What is the due date?' :
+      'What is the project’s <strong>due date</strong>? I need it to plan the tasks.',
       dateField('Due Date', function(d){ $$('#chat-body .ideadue input, #chat-body .ideadue button').forEach(function(x){ x.disabled = true; }); ideaDueSet(d); }));
     m.classList.add('ideadue');
   }
   function ideaDueSet(t){
     Chat.wait = null; chatHint();
     var d = dueLabel(t); cmpS().due = d; user(t.replace(/\.$/, '') + '.');
-    think(900, function(){ bot('Thanks. The project is due on ' + esc(d) + '. I add it to the project and plan the tasks to be ready by then.'); think(900, stepIdeaPlan); });
+    think(900, function(){ bot('Got it: due on ' + esc(d) + '.'); think(900, stepIdeaPlan); });
   }
   /* The documents disagree: the person decides, the agent never picks one on its own */
   function stepIdeaConflict(){
     Chat.wait = 'conflict'; chatHint('Choose a date or type another...');
-    var m = bot('Before I plan the project, I need you to decide one thing: the documents disagree on <strong>the launch date</strong>.<ul class="m-0">' +
-      CONFLICT_DATES.map(function(d){ return '<li>' + esc(d[1]) + ' says <strong>' + d[0] + '</strong></li>'; }).join('') + '</ul>Which one do I use? You can also pick another date.',
+    var m = bot('The documents disagree on <strong>the launch date</strong>:<ul class="m-0">' +
+      CONFLICT_DATES.map(function(d){ return '<li>' + esc(d[1]) + ' says <strong>' + d[0] + '</strong></li>'; }).join('') + '</ul>Which one do I use?',
       btns(CONFLICT_DATES.map(function(d){ return { label:d[0], kind:'secondary', ai:false, fn:function(){ ideaConflictSet(d[0], 'Use ' + d[0] + '.'); } }; })) +
       dateField('Another Launch Date', function(d){ ideaConflictSet(d, 'Use ' + d + '.'); }));
     m.classList.add('ideaconflict');
@@ -3819,19 +3819,19 @@
   function ideaConflictSet(d, said){
     Chat.wait = null; chatHint(); $$('#chat-body .ideaconflict button').forEach(function(b){ b.disabled = true; });
     cmpS().due = d; user(said);
-    think(900, function(){ bot('Thanks. I use <strong>' + esc(d) + '</strong> as the launch date, as you decided, and plan the tasks to be ready by then.'); think(900, stepIdeaPlan); });
+    think(900, function(){ bot('Got it: the launch is on <strong>' + esc(d) + '</strong>.'); think(900, stepIdeaPlan); });
   }
   /* A file sent with no message, whose content doesn't say what it is for: ask before doing anything with it */
   function unclearAsk(f){
     Chat.wait = 'unclear'; chatHint('Tell me what to do with the file...');
-    bot('I got <strong>' + esc(f[0]) + '</strong>, but you didn\u2019t say what it is for, and its content doesn\u2019t make it clear: it is one sheet of 240 rows with names, emails and cities, with no title or notes. I don\u2019t want to guess. What do you want me to do with it? For example, attach it to the project, or use it to update a task.');
+    bot('What do you want me to do with <strong>' + esc(f[0]) + '</strong>? It is a list of 240 names, emails and cities, with no context. For example, I can attach it to the project or use it to update a task.');
   }
   function unclearAnswer(t){
     var c = cmpS(); Chat.wait = null; chatHint(); user(t); c.unclearDone = true;
-    if (/^(no|nothing|nada|ignore)/i.test(t)) { think(900, function(){ bot('OK. I didn\u2019t attach ' + esc(IDEA_UNCLEAR[0]) + ' and nothing changed.'); }); return; }
+    if (/^(no|nothing|nada|ignore)/i.test(t)) { think(900, function(){ bot('OK. I didn\u2019t attach it.'); }); return; }
     think(1100, function(){
       c.docs = (c.docs || IDEA_SOURCES.slice()); c.docs.push(['Leads from the Airport Stands.xlsx', 'document-table', 'Spreadsheet · from ' + IDEA_UNCLEAR[0]]); renderCmp();
-      bot('Got it. I attached it to the project as <strong>Leads from the Airport Stands.xlsx</strong>, so the next steps can use it. It doesn\u2019t change any task.',
+      bot('Done: I attached it to the project as <strong>Leads from the Airport Stands.xlsx</strong>.',
         madeList([['archive', 'Project: ' + c.name, 'Details: ' + c.docs.length + ' attachments', 'project:details']]));
     });
   }
@@ -3840,9 +3840,9 @@
     var txt = cmpS().fileSrc === 'text';
     var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ var due = r[0] === 'Launch' && cmpS().due; return '<tr><td class="list-text--strong nowrap">' + (due ? 'Due Date' : r[0]) + '</td><td>' + (due ? esc(cmpS().due) + '<span class="list__subtitle">From your answer</span>' : r[1]) + (txt || due ? '' : '<span class="list__subtitle">' + (cmpS().sources && cmpS().sources.length === 2 && cmpS().sources[1][0] === IDEA_SOURCES[1][0] ? 'From the ' + r[2].replace('Campaign idea', 'campaign idea') : 'From ' + esc(cmpS().sources[0][0])) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
     var src = cmpS().sources || [], sample = src.length === 2 && src[1][0] === IDEA_SOURCES[1][0];
-    if (!MVP) bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', MVP ? '' : folded('Show What I Understood', list));
+    if (!MVP) bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + '.', MVP ? '' : folded('Show What I Understood', list));
     var plan = function(){
-      var m = working('Planning the project, its tasks and their briefs...'), sid = Chat.sid;
+      var m = working('Planning the project...'), sid = Chat.sid;
       setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return; cmpS().draft = clonePlan(); cmpS().briefs = {}; stepIdeaReview(); }, 2600);
     };
     think(900, MVP ? plan : function(){ stepIdeaAudience(plan); });
@@ -3857,13 +3857,13 @@
     var c = cmpS();
     if (AUD_MADE) {
       c.audDone = true;
-      bot('I checked the personas and funnel stages in Liferay. ' + CMP_PERSONAS.join(', ') + ', and ' + CMP_FUNNEL.join(', ') + ' fit this project, so I use them for its tasks and assets.');
+      bot('Your personas and funnel stages fit this project, so I use them.');
       return think(700, next);
     }
-    var m = bot('Before I plan the tasks, I checked the personas and funnel stages in Liferay. They tag every task and asset of the project, and the Content Coverage Matrix counts the assets by them. The ones you have don’t fit this project:' +
-      '<ul class="m-0"><li><strong>Personas:</strong> ' + AUD_OLD.p.join(', ') + '. None of them is the audience in the briefing: young travelers aged 25 to 35.</li>' +
-      '<li><strong>Funnel stages:</strong> ' + AUD_OLD.f.join(', ') + '. They follow up sales leads, not a campaign that takes people from discovering the card to applying for it.</li></ul>' +
-      'I can create these for the project. Unselect the ones you don’t want; nothing is created until you confirm.',
+    var m = bot('Your personas and funnel stages don’t fit this project:' +
+      '<ul class="m-0"><li><strong>Personas:</strong> ' + AUD_OLD.p.join(', ') + '. None is the audience: young travelers aged 25 to 35.</li>' +
+      '<li><strong>Funnel stages:</strong> ' + AUD_OLD.f.join(', ') + '. They are for sales leads, not for this campaign.</li></ul>' +
+      'Do I create these instead?',
       '<span class="ai-chat__section-label">Personas</span>' + checks('audp', AUD_NEW_P.map(function(x, i){ return { id:'p' + i, t:x[0], sub:x[1], on:true }; })) +
       '<span class="ai-chat__section-label">Funnel Stages</span>' + checks('audf', AUD_NEW_F.map(function(x, i){ return { id:'f' + i, t:x[0], sub:x[1], on:true }; })) +
       btns([{ label:'Create Them', ai:true, fn:function(){
@@ -3874,7 +3874,7 @@
           setTimeout(function(){ w.remove(); if (sid !== Chat.sid) return;
             AUD_MADE = true; c.audDone = true; c.audP = ps; c.audF = fs;
             var what = [ps.length ? ps.length + (ps.length === 1 ? ' persona' : ' personas') : '', fs.length ? fs.length + (fs.length === 1 ? ' funnel stage' : ' funnel stages') : ''].filter(Boolean).join(' and ');
-            bot('Done: I created ' + what + ' in Liferay. The project and its tasks use them, so the Content Coverage Matrix counts its assets by them.',
+            bot('Done: I created ' + what + '.',
               madeList([].concat(ps.length ? [['users', ps.length + (ps.length === 1 ? ' Persona' : ' Personas'), esc(ps.join(', ')), 'toast:Opens the personas in the Projects settings (not in this prototype).']] : [],
                 fs.length ? [['filter', fs.length + (fs.length === 1 ? ' Funnel Stage' : ' Funnel Stages'), esc(fs.join(', ')), 'toast:Opens the funnel stages in the Projects settings (not in this prototype).']] : [])));
             think(800, next);
@@ -3882,7 +3882,7 @@
         } },
         { label:'Keep the Current Ones', kind:'secondary', ai:false, fn:function(){
           lock(); c.audDone = true; c.audKeep = true; user('Keep the current ones.');
-          think(700, function(){ bot('OK, I don’t create anything. The tasks won’t have a persona or a funnel stage, so their assets show under No Persona and No Funnel in the Content Coverage Matrix until you set them.'); think(800, next); });
+          think(700, function(){ bot('OK. The tasks won’t have a persona or a funnel stage until you set them.'); think(800, next); });
         } }]));
     function lock(){ $$('input, button', m).forEach(function(x){ x.disabled = true; }); }
   }
@@ -3914,7 +3914,7 @@
   function stepIdeaReview(){
     var c = cmpS(), n = cmpCount(c.draft, true);
     Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
-    var m = bot((MVP ? 'Got it. These are the ' + n.tasks + ' tasks and ' + n.subs + ' subtasks I would create for the project, which also gets a description and goals.' : 'This is the project I would create, with its description and goals, and ' + n.tasks + ' tasks with ' + n.subs + ' subtasks.') + ' Each task has a description and a brief, and the deliverable it produces when it has one. They run from Apr 5 to Jul 15, 2027, so everything is ready for the launch on ' + ((cmpS().due || 'Jul 1').replace(', 2027', '')) + (MVP ? '. Nothing is created yet: remove a task, tell me what to add or change, or create the project.' : '. I also added 2 Legal reviews, because rates and insurance terms always need one. Nothing is created yet: select a task to see its brief, remove one, ask me to add or change anything, or create the project.'),
+    var m = bot((MVP ? 'These are the ' + n.tasks + ' tasks and ' + n.subs + ' subtasks I would create' : 'This is the project I would create, with ' + n.tasks + ' tasks and ' + n.subs + ' subtasks') + ', ready for the launch on ' + ((cmpS().due || 'Jul 1').replace(', 2027', '')) + '.' + (MVP ? ' Remove a task, ask for changes, or create the project.' : ' I added 2 Legal reviews for the rates and insurance terms. Select a task to see its brief, remove one, ask for changes, or create the project.'),
       (MVP ? '' : ideaProposal()) + ideaTable(c.draft) + ideaReviewActions());
     m.classList.add('ideareview');
     ideaQuick();
@@ -3946,8 +3946,8 @@
       ideaLock(true);
       var m = bot('<strong>' + esc(t.t) + '</strong>, due ' + t.due.replace(', 2027', '') + (TASK_DLV[id] ? '. Deliverable: ' + esc(TASK_DLV[id]) + '. ' : '. No deliverable: it coordinates the work of its subtasks. ') + esc(TASK_DESC[id] || '') + ' ' + esc(IDEA_WHY[id] || ''),
         '<p class="ai-chat__bubble"><strong>Brief.</strong> ' + esc(cmpBrief(id)) + '</p>' +
-        '<p class="ai-chat__bubble">It has ' + t.kids.length + ' subtasks. Remove any you don\'t want:</p>' + ideaSubTable(t) +
-        '<p class="ai-chat__bubble">Ask about another task, change anything, or create the project.</p>' + ideaReviewActions());
+        '<p class="ai-chat__bubble">Its ' + t.kids.length + ' subtasks:</p>' + ideaSubTable(t) +
+        ideaReviewActions());
       m.classList.add('ideareview');
       ideaQuick();
     });
@@ -3972,9 +3972,9 @@
       t.kids = t.kids.filter(function(x){ return x.id !== sid; });
       ideaLock();
       var n = cmpCount(c.draft, true);
-      var m = bot('Removed the subtask ' + esc(k.t) + ' from ' + esc(t.t) + '. ' + (t.kids.length ? esc(t.t) + ' now has ' + t.kids.length + ' subtask' + (t.kids.length === 1 ? '' : 's') + ':' : esc(t.t) + ' has no subtasks left.'),
+      var m = bot('Removed ' + esc(k.t) + '.' + (t.kids.length ? ' ' + esc(t.t) + ' now has ' + t.kids.length + ' subtask' + (t.kids.length === 1 ? '' : 's') + ':' : ''),
         (t.kids.length ? ideaSubTable(t) : '') +
-        '<p class="ai-chat__bubble">The project now has ' + n.tasks + ' tasks and ' + n.subs + ' subtasks:</p>' + ideaTable(c.draft) + ideaReviewActions());
+        ideaTable(c.draft) + ideaReviewActions());
       m.classList.add('ideareview'); ideaQuick();
     });
   }
@@ -3995,7 +3995,7 @@
       c.draft = c.draft.filter(function(x){ return x.id !== id; });
       ideaLock();
       var n = cmpCount(c.draft, true);
-      var m = bot('Removed ' + esc(t.t) + ' and its ' + t.kids.length + ' subtasks. Now there are ' + n.tasks + ' tasks and ' + n.subs + ' subtasks:', ideaTable(c.draft) + ideaReviewActions());
+      var m = bot('Removed ' + esc(t.t) + ' and its ' + t.kids.length + ' subtasks:', ideaTable(c.draft) + ideaReviewActions());
       m.classList.add('ideareview'); ideaQuick();
     });
   }
@@ -4006,7 +4006,7 @@
       c.four = true; k.t = 'Write the 4 emails: teaser, launch, reminder and last chance'; k.needs = ['4 Emails'];
       c.briefs.t3 = 'Four emails to the Young Travelers segment: a teaser two weeks before, the launch on Jul 1, a reminder a week later and a last chance before the offer ends. One message per email, one call to action: request the card.';
       ideaLock();
-      var m = bot('Changed Email Sequence: it now has 4 emails, with a last chance before the offer ends. I updated the subtask, its deliverable (4 Emails) and the brief.', ideaTable(c.draft, 't3') + ideaReviewActions());
+      var m = bot('Done: Email Sequence now has 4 emails, with a last-chance email.', ideaTable(c.draft, 't3') + ideaReviewActions());
       m.classList.add('ideareview'); ideaQuick();
     });
   }
@@ -4022,7 +4022,7 @@
       var c = cmpS(); if (!cmpFind('t7', c.draft)) c.draft.splice(5, 0, cmpUnassign(JSON.parse(JSON.stringify(CMP_EVENTS))));
       ideaLock();
       var n = cmpCount(c.draft, true);
-      var m = bot('Added Airport Events with 3 subtasks, due Jun 30. It needs a flyer, so one subtask is designing it. Now there are ' + n.tasks + ' tasks and ' + n.subs + ' subtasks:',
+      var m = bot('Added Airport Events, with 3 subtasks, due Jun 30:',
         ideaTable(c.draft, 't7') + ideaReviewActions());
       m.classList.add('ideareview');
       ideaQuick();
@@ -4038,25 +4038,25 @@
   function stepIdeaCreated(){
     var c = cmpS(), n = cmpCount(c.proj, true);
     ideaLock();
-    var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project' : 'The ' + nd + ' documents are attached to the project';
+    var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'your description' : nd === 1 ? 'the document' : 'the ' + nd + ' documents';
     var made = madeList([['archive', 'Project: ' + c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
     if (MVP) {
-      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks. It is first in the Projects list; open it from here:',
+      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ', with ' + n.tasks + ' tasks and ' + n.subs + ' subtasks.',
         madeList([['archive', 'Project: ' + c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]));
       setQuick([]);
       return;
     }
     if (AGENT_SCOPE === 'briefing') {
-      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it. ' + docsTxt + ', so the next steps can use ' + (nd === 1 ? 'it' : 'them') + ' as context. When you have new material, such as meeting notes or an updated briefing, share it and I suggest updates to these tasks.', made);
+      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ', with ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and attached ' + docsTxt + '. When you have new material, share it and I suggest updates.', made);
       setQuick([{ label:GOALS.update.q, fn:function(){ startGoal('update'); } }]);
       return;
     }
-    bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it. ' + docsTxt + ', so the next steps can use ' + (nd === 1 ? 'it' : 'them') + ' as context. Do you want me to keep completing the tasks? I can create the contents and files they need, as drafts attached to each subtask.', made + cmpAskContinue());
+    bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ', with ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and attached ' + docsTxt + '. Do you want me to complete the tasks? I write the drafts they need.', made + cmpAskContinue());
     cmpNextQuick();
   }
   function cmpAskContinue(){
     return btns([{ label:'Complete Tasks', icon:'stars', fn:function(){ cmpComplete(null, 'Complete the tasks.'); } },
-      { label:'Not Now', kind:'secondary', fn:function(){ user('Not now.'); think(700, function(){ bot('OK. You can ask me anytime, or select tasks and use Complete Tasks.'); cmpNextQuick(); }); } }]);
+      { label:'Not Now', kind:'secondary', fn:function(){ user('Not now.'); think(700, function(){ bot('OK. Ask me anytime.'); cmpNextQuick(); }); } }]);
   }
   function cmpNextQuick(){
     var c = cmpS(), q = [];
@@ -4069,10 +4069,10 @@
   function stepUpdate(){
     var c = cmpS();
     if (!c.created) { bot('There is no project yet. Share the campaign documents and I plan one.'); Chat.goal = 'idea'; return stepIdeaFile(); }
-    if (c.updated) { bot('The project is up to date with ' + esc(IDEA_UPDATE[0]) + '. Share more material anytime.', btns([{ label:'Upload Files', icon:'upload', kind:'secondary', fn:function(){ user('Here is more material.'); think(900, function(){ bot('In this prototype there is only one set of new notes, and it is already applied.'); }); } }])); return; }
+    if (c.updated) { bot('The project is up to date. Share more material anytime.', btns([{ label:'Upload Files', icon:'upload', kind:'secondary', fn:function(){ user('Here is more material.'); think(900, function(){ bot('In this prototype there is only one set of new notes, and it is already applied.'); }); } }])); return; }
     var n = cmpCount(c.proj, true);
     Chat.wait = 'update'; chatHint('Paste the new material or describe what changed...');
-    bot('Share the new material: meeting notes, an updated briefing or a new campaign description. I compare it with the ' + n.tasks + ' tasks of ' + goA('project:tasks', esc(c.name)) + ' and suggest updates to them. I don\'t create a second project or duplicate tasks.',
+    bot('Share the new material, such as meeting notes or an updated briefing, and I suggest updates to the tasks of ' + goA('project:tasks', esc(c.name)) + '.',
       btns([{ label:'Upload Files', icon:'upload', kind:'secondary', fn:function(){ updateRead(true); } }]));
   }
   function updateText(t){ Chat.wait = null; chatHint(); user(t); think(900, function(){ updateRead(false, true); }); }
@@ -4080,20 +4080,20 @@
     Chat.wait = null; chatHint(); setQuick([]);
     var c = cmpS(); c.updSrc = upload ? 'upload' : 'text';
     if (upload && !shown) { c.updFile = IDEA_UPDATE; userFiles([IDEA_UPDATE]); }
-    var w = working('Comparing it with the ' + cmpCount(c.proj, true).tasks + ' tasks of ' + esc(c.name) + '...'), sid = Chat.sid;
+    var w = working('Comparing it with the project...'), sid = Chat.sid;
     setTimeout(function(){ w.remove(); if (sid !== Chat.sid) return; updateReview(); }, 2400);
   }
   function updateReview(){
     var c = cmpS();
     var rows = PROJ_UPDATES.map(function(u){ return { id:u.id, on:true, t:esc(u.t), sub:esc(u.sub) }; });
     var who = c.updSrc !== 'upload' ? 'What you wrote changes' : c.updFile && c.updFile[0] !== IDEA_UPDATE[0] ? esc(c.updFile[0]) + ' changes' : 'The meeting notes change';
-    bot(who + ' 3 things in the project. I suggest these updates to the current tasks; nothing changes until you apply them:',
+    bot(who + ' 3 things. Apply the updates you want:',
       checks('upd', rows) +
-      '<p class="ai-chat__bubble">The notes also ask for the landing page in Spanish. Landing Page already includes es-ES, so I don\'t add a task for it.</p>' +
+      '<p class="ai-chat__bubble">The notes also ask for the landing page in Spanish, but it already includes es-ES.</p>' +
       btns([{ label:'Apply the Updates', icon:'stars', fn:function(m){ var ids = checked(m, 'upd'); if (!ids.length) return false; user(ids.length === PROJ_UPDATES.length ? 'Apply the updates.' : 'Apply the ' + ids.length + ' selected updates.');
           var w = working('Updating the project...'), sid = Chat.sid;
           setTimeout(function(){ w.remove(); if (sid !== Chat.sid) return; updateApply(ids); }, 1800); } },
-        { label:'Not Now', kind:'secondary', fn:function(){ user('Not now.'); think(700, function(){ bot('OK. Nothing changed. The notes are not attached to the project until you apply an update.'); setQuick([{ label:GOALS.update.q, fn:function(){ startGoal('update'); } }]); }); } }]));
+        { label:'Not Now', kind:'secondary', fn:function(){ user('Not now.'); think(700, function(){ bot('OK. Nothing changed.'); setQuick([{ label:GOALS.update.q, fn:function(){ startGoal('update'); } }]); }); } }]));
   }
   function updateApply(ids){
     var c = cmpS(), done = PROJ_UPDATES.filter(function(u){ return ids.indexOf(u.id) > -1; });
@@ -4104,8 +4104,8 @@
     });
     c.updated = true; c.docs = (c.docs || IDEA_SOURCES.slice()); if (c.updSrc === 'upload') c.docs.push(c.updFile || IDEA_UPDATE); else c.docs.push(['Notes from the Chat · May 12, 2027', 'comments', 'Written in the AI Assistant']);
     c.view = 'project'; c.tab = 'tasks'; renderCmp();
-    var docName = c.updSrc === 'upload' ? (c.updFile || IDEA_UPDATE)[0] : 'What you wrote';
-    bot('Done: I updated ' + done.length + (done.length === 1 ? ' task' : ' tasks') + ' of ' + goA('project:tasks', esc(c.name)) + '. ' + esc(docName) + ' is now attached to the project with its other ' + goA('project:details', 'attachments') + ', so the next steps use it as context.',
+    var docName = c.updSrc === 'upload' ? esc((c.updFile || IDEA_UPDATE)[0]) : 'your notes';
+    bot('Done: I updated ' + done.length + (done.length === 1 ? ' task' : ' tasks') + ' of ' + goA('project:tasks', esc(c.name)) + ' and attached ' + docName + ' to the project.',
       madeList(done.map(function(u){ var t = cmpFind(u.id === 'u2' ? 's35' : u.task, c.proj); return [cmpParent(t.id, c.proj) ? 'indent-more' : 'check-square', t.t, esc(u.done), 'task:' + t.id]; })));
     setQuick(AGENT_SCOPE === 'briefing' ? [] : [{ label:GOALS.content.q, fn:function(){ cmpComplete(null); } }]);
   }
@@ -4119,20 +4119,20 @@
   function stepIdeaAssign(){
     var c = cmpS();
     if (!c.suggested) {
-      bot(cmpAnyDrafted() ? 'Now, who does the rest? The subtasks I completed don\'t need an owner. I can suggest one for each task and for the remaining subtasks from each person\'s role, and you confirm before anyone is notified.' : 'Now, who does the work? Nobody is assigned yet. I can suggest an owner for each task and subtask from each person\'s role, and you confirm before anyone is notified.',
+      bot(cmpAnyDrafted() ? 'Who does the rest? I can suggest owners for the remaining tasks and subtasks. Nobody is notified until you confirm.' : 'Who does the work? I can suggest an owner for each task and subtask. Nobody is notified until you confirm.',
         btns([{ label:'Suggest Owners', icon:'stars', fn:function(){ user('Suggest the owners.'); think(1200, function(){ cmpSuggest(); stepIdeaAssign(); }); } }]));
       return;
     }
     var sg = cmpCount(c.proj, true, 'sug');
-    bot('I suggested ' + sg.ownerN + ' people in the Assigned To column, marked Suggested. Change any of them there.' + (sg.none ? ' Paid media has no suggestion: the idea mentions it but not who does it.' : ''),
+    bot('I suggested ' + sg.ownerN + ' owners. Change any of them in the Assigned To column.' + (sg.none ? ' Paid Media has no owner: the idea doesn\'t say who does it.' : ''),
       sg.none ? btns([{ label:'Assign Paid Media to Lucas Martins', kind:'secondary', fn:function(){ var pm = cmpFind('t5', c.proj).kids.filter(function(k){ return !k.sug && !k.aiDone; }).length; cmpAssign('t5', 'Lucas Martins'); user('Assign paid media to Lucas Martins.'); think(700, function(){ bot('Done: Lucas Martins is suggested for Paid Media' + (pm ? ' and its ' + (pm === 1 ? 'subtask' : pm + ' subtasks') + ' without an owner' : '') + '.'); }); } }]) : '');
     setQuick([{ label:'Confirm and Notify the Owners', fn:function(){ user('Confirm and notify them.'); think(900, cmpConfirmDone); } }]);
   }
   function cmpConfirmDone(){
     var n = cmpConfirmOwners(); setQuick([]);
     var left = cmpLeft(null).length, dn = cmpAnyDrafted();
-    bot('Done: the ' + n.ownerN + ' owners were notified of their tasks.' + (n.none ? ' ' + n.none + ' items are still unassigned.' : '') +
-      (left ? ' Do you want me to keep completing the ' + (dn ? 'pending ' : '') + 'tasks? I can create the contents and files they need, as drafts attached to each subtask, so its owner only reviews them.' : ''),
+    bot('Done: I notified the ' + n.ownerN + ' owners.' + (n.none ? ' ' + n.none + ' items are still unassigned.' : '') +
+      (left ? ' Do you want me to complete the ' + (dn ? 'pending ' : '') + 'tasks? I write the drafts they need.' : ''),
       left ? cmpAskContinue() : '');
     cmpNextQuick();
   }
@@ -4403,7 +4403,7 @@
     var intro = sub ? esc(st.t) + ' needs ' + (conts.length ? 'content' : 'files') + '.' : (st ? esc(st.t) + (st.many ? ' have ' : ' has ') + n + ' subtask' + (n === 1 ? '' : 's') + ' that need' + (n === 1 ? 's ' : ' ') : n + ' subtasks need ') + what + '.';
     var both = conts.length && files.length;
     var choose = { label:'Let Me Choose', kind:'secondary', fn:function(){ cmpOpenContent(); return 'keep'; } };
-    bot(intro + ' I write each draft from ' + cmpCtx() + ', following Banco Sol Brand Voice. Everything is created as a draft for its owner to review. ' + (both ? 'What do you want me to create?' : 'Do you want me to create it?'), list +
+    bot(intro + ' ' + (both ? 'What do you want me to create?' : 'Do you want me to create it?'), list +
       btns(both ? [{ label:'Contents and Files', icon:'stars', fn:function(){ c.what = 'both'; cmpPicked(); user('Contents and files.'); think(900, nextStep); } },
             { label:'Only Contents', kind:'secondary', fn:function(){ c.what = 'contents'; cmpPicked().forEach(function(id){ if (CONTENT[id].img) c.pick[id] = false; }); user('Only the contents.'); think(900, nextStep); } }, choose]
         : [{ label:'Yes, Create It', icon:'stars', fn:function(){ c.what = 'both'; cmpPicked(); user('Yes, create it.'); think(900, nextStep); } }].concat(items.length > 1 ? [choose] : [])));
@@ -4420,7 +4420,7 @@
       var fit = ids.length - ids.filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }).length;
       var proposal = '<ul class="list list--flush">' + news.map(function(x){ return '<li class="list__row"><span class="list__sticker">' + icon('web-content', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + x.n + '</span><span class="list__subtitle">' + x.f.join(' · ') + '</span></div></li>'; }).join('') + '</ul>';
       var nofit = ids.length - fit;
-      bot((fit ? fit + (fit === 1 ? ' content fits a structure' : ' contents fit structures') + ' you already have. ' : '') + (fit ? 'The other ' + nofit + (nofit === 1 ? ' doesn\'t' : ' don\'t') : nofit === 1 ? 'It doesn\'t' : 'They don\'t') + ' fit any, so I propose creating ' + (news.length === 1 ? 'this structure' : 'these ' + news.length + ' structures') + '. I only create ' + (news.length === 1 ? 'it' : 'them') + ' if you approve:', proposal + folded('Show Which Structure Each Content Uses', table) +
+      bot((fit ? fit + (fit === 1 ? ' content fits' : ' contents fit') + ' your structures. ' : '') + (fit ? 'The other ' + nofit + (nofit === 1 ? ' needs ' : ' need ') : nofit === 1 ? 'It needs ' : 'They need ') + (news.length === 1 ? 'a new structure' : news.length + ' new structures') + '. Do I create ' + (news.length === 1 ? 'it' : 'them') + '?', proposal + folded('Show Which Structure Each Content Uses', table) +
         btns([{ label:'Approve and Create ' + (news.length === 1 ? 'It' : 'Them'), fn:function(){ user(news.length === 1 ? 'Approved. Create it.' : 'Approved. Create them.'); think(1200, function(){
                 c.structOk = true; c.newStructs = news.map(function(x){ return x.n; }); c.made = c.made || {}; news.forEach(function(x){ c.made[x.n] = true; });
                 bot('Created ' + c.newStructs.map(function(x){ return goA(opens('Opens ' + x + ' in Content Structures.'), esc(x)); }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' in Content Structures.'); think(800, nextStep); }); } },
@@ -4432,15 +4432,15 @@
     var c = cmpS(), left = cmpContentIds().filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }), one = left.length === 1;
     var list = '<ul class="list list--flush">' + left.map(function(id){ var t = cmpFind(id, c.proj);
       return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.needs.join(', ')) + '</span><span class="list__subtitle">' + esc(t.t) + ' · needs ' + esc(CMP_STRUCT[id].n) + '</span></div></li>'; }).join('') + '</ul>';
-    bot('OK: I don\'t create ' + (news.length === 1 ? 'that structure' : 'those structures') + '. What do I do with the ' + (one ? 'content that doesn\'t' : left.length + ' contents that don\'t') + ' fit any? I can create ' + (one ? 'it' : 'them') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out, so ' + (one ? 'its subtask stays' : 'their subtasks stay') + ' without a draft.', list +
+    bot('OK. Do I create ' + (one ? 'that content' : 'those ' + left.length + ' contents') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out?', list +
       btns([{ label:'Use Basic Content', kind:'secondary', ai:false, fn:function(){ user('Use Basic Content.'); think(900, function(){
               c.structOk = true; c.newStructs = []; c.basic = c.basic || {}; news.forEach(function(x){ c.basic[x.n] = true; });
-              bot('OK: ' + (one ? 'it will be' : 'those contents will be') + ' Basic Content, with the text in a single field.'); think(800, nextStep); }); } },
+              bot('OK: ' + (one ? 'it will be' : 'they will be') + ' Basic Content.'); think(800, nextStep); }); } },
             { label:'Leave ' + (one ? 'It' : 'Them') + ' Out', kind:'secondary', ai:false, fn:function(){ user(one ? 'Leave it out.' : 'Leave them out.'); think(900, function(){
               c.structOk = true; c.newStructs = []; left.forEach(function(id){ c.pick[id] = false; });
-              var subs = left.map(function(id){ return '<strong>' + esc(cmpFind(id, c.proj).t) + '</strong>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1');
-              if (!cmpPicked().length) { c.runDone = true; bot('OK: I leave ' + (one ? 'it' : 'them') + ' out, so there is nothing left to create. ' + subs + (one ? ' stays' : ' stay') + ' without a draft: you can complete ' + (one ? 'it' : 'them') + ' later.'); return; }
-              bot('OK: I leave ' + (one ? 'it' : 'them') + ' out. ' + subs + (one ? ' stays' : ' stay') + ' without a draft: you can complete ' + (one ? 'it' : 'them') + ' later.'); think(800, nextStep); }); } }]));
+              var subs = mvpSubs(left);
+              if (!cmpPicked().length) { c.runDone = true; bot('OK. There is nothing left to create: ' + subs + (one ? ' stays' : ' stay') + ' without a draft.'); return; }
+              bot('OK: ' + subs + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
   }
   /* Contents and files already in Liferay that fit a subtask: the agent offers to link them instead of creating new ones (like the content gap analysis) */
   var EXISTING = {
@@ -4492,20 +4492,20 @@
   });
   function exRow(ex, attached){ return '<tr><td><span class="cell-inline">' + icon(ex.img ? 'picture' : 'document-text', 'muted') + '<a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a></span></td>' + attached + '<td>' + person(ex.by) + '</td><td>' + esc(ex.type) + '</td><td>' + label('Approved', 'success') + '</td>' + KEBAB + '</tr>'; }
   function stepExisting(){
-    var c = cmpS(), m = working('Looking in Liferay for contents and files that already fit these subtasks...'), sid = Chat.sid;
+    var c = cmpS(), m = working('Looking for content you already have...'), sid = Chat.sid;
     setTimeout(function(){
       m.remove(); if (sid !== Chat.sid) return;
       var picked = cmpPicked(), found = picked.filter(function(id){ return EXISTING[id]; }), rest = picked.length - found.length;
-      if (!found.length) { c.searched = true; bot('I looked in Liferay: nothing there fits these subtasks yet, so I create everything new.'); think(800, nextStep); return; }
+      if (!found.length) { c.searched = true; bot('Nothing in Liferay fits these subtasks yet, so I create everything new.'); think(800, nextStep); return; }
       var nc = found.filter(function(id){ return !EXISTING[id].img; }).length, nf = found.filter(function(id){ return EXISTING[id].img; }).reduce(function(a, id){ return a + EXISTING[id].n; }, 0);
       var rows = found.map(function(id){ var ex = EXISTING[id]; return { id:id, on:true, t:esc(ex.t), sub:esc(ex.type) + ' · ' + esc(ex.where) + ' · for ' + esc(cmpFind(id, c.proj).t) + '. ' + esc(ex.why) + '.' }; });
-      bot('I looked in Liferay for contents and files that already fit these subtasks, by their topic, audience and structure. I found ' + cmpWhat(nc, nf) + ' you can reuse: I link ' + (found.length === 1 ? 'it' : 'them') + ' to ' + (found.length === 1 ? 'its subtask' : 'their subtasks') + ' instead of creating new ones. ' + (rest ? 'Nothing fits the other ' + rest + (rest === 1 ? ' subtask' : ' subtasks') + ', so I create ' + (rest === 1 ? 'that one' : 'those') + '.' : ''), checks('ex', rows) +
+      bot('I found ' + cmpWhat(nc, nf) + ' in Liferay you can reuse. Do I link ' + (found.length === 1 ? 'it' : 'them') + ' instead of creating new ones?', checks('ex', rows) +
         btns([{ label:found.length === 1 ? 'Use It' : 'Use the Selected Ones', ai:true, fn:function(mm){ var ids = checked(mm, 'ex'); if (!ids.length) return false; user(ids.length === found.length ? (found.length === 1 ? 'Use it.' : 'Use them.') : 'Use the selected ones.'); think(1000, function(){
                 c.linked = c.linked || {}; c.linkedNow = ids; ids.forEach(function(id){ c.linked[id] = EXISTING[id]; c.pick[id] = false; }); c.searched = true; renderCmp();
                 var done = ids.map(function(id){ var ex = EXISTING[id]; return goA(opens('Opens ' + ex.t + ' in ' + ex.where + '.'), esc(ex.t)) + ' to ' + goA('task:' + id, esc(cmpFind(id, c.proj).t)); }).join(' and ');
                 var left = cmpPicked().length;
                 if (!left) c.runDone = true;
-                bot('Linked ' + done + '. ' + (ids.length === 1 ? 'It stays' : 'They stay') + ' as ' + (ids.length === 1 ? 'it is' : 'they are') + ': nothing is copied or changed, and the project\'s ' + goA('project:assets', 'Assets') + ' lists ' + (ids.length === 1 ? 'it' : 'them') + ' too. ' + (left ? 'Now I create what\'s missing.' : 'There is nothing left to create.'));
+                bot('Linked ' + done + '. ' + (left ? 'Now I create what\'s missing.' : 'There is nothing left to create.'));
                 if (left) think(800, nextStep); }); } },
               { label:'Create Everything New', kind:'secondary', ai:false, fn:function(){ user('Create everything new.'); c.searched = true; think(800, nextStep); } }]));
     }, 1800);
@@ -4517,7 +4517,7 @@
     var rows = ids.map(function(id){ var t = cmpFind(id, c.proj), x = CONTENT[id], its = items.filter(function(it){ return it.id === id; }); if (!its.length) return '';
       var names = its.map(function(it){ return esc(it.t); }), k = x.img ? cmpFileCount([id]) : its.length;
       return '<li class="list__row"><span class="list__sticker">' + icon(x.img ? 'picture' : 'document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.t) + '</span><span class="list__subtitle">' + names.slice(0, 3).join(', ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + '</span></div><div class="list__actions">' + label(k + (x.img ? (k === 1 ? ' File' : ' Files') : (k === 1 ? ' Draft' : ' Drafts')), 'secondary') + '</div></li>'; }).join('');
-    var m = bot((one ? 'This is the ' + cmpWhat(nc, nf) + ' I would create, with its title.' : 'These are the ' + cmpWhat(nc, nf) + ' I would create, with their titles.') + ' Nothing is created yet: review the titles, change any of them or remove the drafts you don\'t want.',
+    var m = bot((one ? 'This is the ' + cmpWhat(nc, nf) + ' I would create.' : 'These are the ' + cmpWhat(nc, nf) + ' I would create.') + ' Change or remove any of them.',
       '<ul class="list list--flush">' + rows + '</ul>' + btns([{ label:'Review the Titles', ai:false, fn:function(){ reviewOpen(); return 'keep'; } },
         { label:'The Titles Look Good', kind:'secondary', ai:false, fn:function(){ c.reviewed = true; user('The titles look good.'); think(800, nextStep); } }]));
     m.classList.add('reviewask');
@@ -4559,13 +4559,13 @@
     var nc = cmpDraftCount(cmpContentIds()), nf = cmpFileCount(cmpFileIds());
     user(renamed || removed ? 'I reviewed the titles.' : 'The titles look good.');
     think(900, function(){ c.reviewed = true;
-      bot((renamed || removed ? 'Got it: ' + [renamed ? 'I changed ' + renamed + (renamed === 1 ? ' title' : ' titles') : '', removed ? (renamed ? 'removed ' : 'I removed ') + removed + (removed === 1 ? ' draft' : ' drafts') : ''].filter(Boolean).join(' and ') + '. ' : '') + 'I create ' + cmpWhat(nc, nf) + ', with the titles you reviewed.');
+      bot('Got it: I create ' + cmpWhat(nc, nf) + '.');
       think(800, nextStep); });
   });
   function stepWhere(){
     var c = cmpS();
     if (cmpHasDrive() && c.dest !== 'liferay') {
-      var m = bot('Marketing is connected to Google Drive. Do you want me to create them there? Structured contents go into Google Sheets, one row per content and one column per field, so they turn into Liferay structures easily. Basic contents go in as Google Docs, and images as files. Everything goes to a new folder, Marketing (Shared Drive) › ' + esc(c.name) + ', in sync with Liferay.',
+      var m = bot('Marketing is connected to Google Drive. Do I create them there, in a new folder in sync with Liferay?',
         btns([{ label:'Yes, in Google Drive', icon:'google-drive', kind:'secondary', fn:function(){ c.dest = 'drive'; c.space = 'Marketing'; user('Yes, in Google Drive.'); think(800, nextStep); } },
               { label:'No, in Liferay', kind:'secondary', fn:function(){ c.dest = 'liferay'; user('No, create them in Liferay.'); think(800, stepWhere); } }]));
       return;
@@ -4574,7 +4574,7 @@
     var list = [{ label:'Create a New Folder in Marketing', ai:true, fn:function(){ c.dest = 'space'; c.space = 'Marketing'; c.folder = nf; c.newFolder = true; user('Create a new folder in Marketing.'); think(800, nextStep); } },
                 { label:'Choose a Folder', kind:'secondary', ai:false, fn:function(){ folderOpen(); return 'keep'; } }];
     if (!cmpHasDrive() && AGENT_SCOPE !== 'liferay') list.push({ label:'Connect Google Drive', icon:'google-drive', kind:'secondary', ai:false, fn:function(){ user('Connect Google Drive.'); think(700, stepConnectDrive); } });
-    var m = bot('Where do I create them? I can make a new folder for the project, <strong>' + esc(nf) + '</strong>, next to your other campaigns, or you can choose another space or folder.' +
+    var m = bot('Where do I create them? I can make a new folder for the project, <strong>' + esc(nf) + '</strong>, or you choose another one.' +
       (cmpHasDrive() || AGENT_SCOPE === 'liferay' ? '' : ' You can also connect Google Drive, and I create them there as Google Docs and Sheets.'), btns(list));
     m.classList.add('whereask');
   }
@@ -4639,7 +4639,7 @@
   var GOOGLE_ACCOUNT = 'paula.rocha@bancosol.example';
   function stepGoogleLink(){
     var c = cmpS();
-    bot('To create files in Google Drive, I work as you, so your Google account needs to be linked to Liferay. You link it once: I only create files in the project folder, and you can unlink it at any time from your account settings.',
+    bot('To create files in Google Drive, link your Google account to Liferay. You do it once, and you can unlink it anytime.',
       btns([{ label:'Link Google Account', icon:'google', fn:function(){
           user('Link my Google account.');
           var m = working('Waiting for you to sign in with Google and allow access...'), sid = Chat.sid;
@@ -4668,11 +4668,11 @@
                                     : row('document-text', 'Basic Content', 'The text in a single field', nOf(basic) + (nOf(basic) === 1 ? ' Content' : ' Contents')));
     if (fi.length) can.push(row('picture', drive ? 'Image Files' : 'Files in Documents and Media', fi.map(function(id){ return CONTENT[id].fl; }).join(' · '), cmpFileCount(fi) + (cmpFileCount(fi) === 1 ? ' File' : ' Files')));
     var sc = cmpScriptIds(), docName = drive ? 'a Google Doc' : 'Basic Content', cant = [];
-    if (sc.indexOf('s23') > -1) cant.push(row('page', 'Landing Page', (drive ? 'Pages don\'t exist in Google Drive.' : esc(c.space || 'Marketing') + ' isn\'t connected to a site, so I can\'t create pages in it.') + ' Instead, I write a page script in ' + docName + ': each section, the fragment it uses and its copy, ready to build the page.', 'Page Script', 'info'));
-    if (sc.indexOf('s43') > -1) cant.push(row('video', 'Instagram Reels', 'I can\'t create videos. Instead, I write a storyboard for each reel in ' + docName + ': shots, text on screen and duration.', 'Storyboard', 'info'));
+    if (sc.indexOf('s23') > -1) cant.push(row('page', 'Landing Page', (drive ? 'Pages don\'t exist in Google Drive.' : esc(c.space || 'Marketing') + ' isn\'t connected to a site, so I can\'t create pages in it.') + ' Instead, I write a page script in ' + docName + '.', 'Page Script', 'info'));
+    if (sc.indexOf('s43') > -1) cant.push(row('video', 'Instagram Reels', 'I can\'t create videos. Instead, I write a storyboard for each reel in ' + docName + '.', 'Storyboard', 'info'));
     var head = function(t){ return '<header class="section section--sm"><h3 class="section__title">' + t + '</h3></header>'; };
     var where = drive ? 'Google Drive' : esc(c.space || 'Marketing');
-    bot('This is what I can create ' + (drive ? 'in Google Drive' : 'in ' + esc(c.folder || c.space || 'Marketing')) + ' for these subtasks' + (cant.length ? ', and what I can\'t' : '') + ':',
+    bot('This is what I can create' + (cant.length ? ', and what I can\'t' : '') + ':',
       '<div class="stack stack--sm">' + head('I Can Create in ' + where) + '<ul class="list list--flush">' + can.join('') + '</ul></div>' +
       (cant.length ? '<div class="stack stack--sm">' + head('I Can\'t Create in ' + where) + '<ul class="list list--flush">' + cant.join('') + '</ul></div>' : '') +
       btns(cant.length
@@ -4710,8 +4710,8 @@
     var where = c.dest === 'drive' ? 'Google Drive, in ' + goA(opens('Opens Marketing (Shared Drive) › ' + c.name + ' in Google Drive, in a new tab.'), 'Marketing (Shared Drive) › ' + esc(c.name)) + ', in sync with Liferay (' + [sheets ? 'structured contents as ' + sheets + ' Google Sheet' + (sheets === 1 ? '' : 's') : '', docs ? 'basic ones as Google Docs' : '', fi.length ? 'images as files' : ''].filter(Boolean).join(', ') + ')'
       : c.folder ? (c.newFolder ? 'a new folder, ' : '') + goA('contents', esc(c.folder)) : (c.space || 'Marketing') + ' (' + goA('contents', 'Contents') + (fi.length ? ' and ' + goA(opens('Opens Files in ' + (c.space || 'Marketing') + '.'), 'Files') : '') + ')';
     var made = ids.map(function(id){ var t = cmpFind(id, c.proj), x = CONTENT[id], n = x.img ? cmpFileCount([id]) : cmpDraftCount([id]); return [x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'web-content', t.t, n + (x.img ? (n === 1 ? ' file' : ' files') : n === 1 ? ' draft' : ' drafts') + (cmpSkipN(id) ? '' : ' · ' + esc(t.needs.join(', '))), 'task:' + id]; });
-    bot('Done: I created ' + cmpDraftCount(ci) + (cmpDraftCount(ci) === 1 ? ' content' : ' contents') + (fi.length ? ' and ' + cmpFileCount(fi) + ' files' : '') + ' as draft' + (cmpDraftCount(ci) + cmpFileCount(fi) === 1 ? '' : 's') + ' in ' + where + (ids.length === 1 ? ', and attached it to its subtask, which is now In Progress.' : ', and attached each one to its subtask, which is now In Progress.') +
-      cmpAssignedTxt() + ' Nothing is published until ' + (ids.length === 1 ? 'it is' : 'they are') + ' approved.' + ' Each draft is linked to its subtask and to the project: you find them all in the project\'s ' + goA('project:assets', 'Assets') + (c.linkedNow && c.linkedNow.length ? ', with the ' + (c.linkedNow.length === 1 ? 'one' : c.linkedNow.length) + ' you already had that I linked' : '') + '. Open each subtask to see its drafts:' + (c.ranScripts && c.ranScripts.length ? ' I can\'t create ' + (c.ranScripts.length > 1 ? 'pages or videos' : c.ranScripts[0] === 's23' ? 'pages' : 'videos') + ' here, so I also wrote ' + c.ranScripts.map(function(id){ return goA('script:' + id, id === 's23' ? 'the page script for the landing page' : 'the storyboards for the reels'); }).join(' and ') + ', as ' + (c.dest === 'drive' ? 'Google Docs' : 'Basic Content') + '.' : ''), madeList(made));
+    bot('Done: I created ' + cmpDraftCount(ci) + (cmpDraftCount(ci) === 1 ? ' content' : ' contents') + (fi.length ? ' and ' + cmpFileCount(fi) + ' files' : '') + ' as draft' + (cmpDraftCount(ci) + cmpFileCount(fi) === 1 ? '' : 's') + ' in ' + where + (ids.length === 1 ? ' and attached it to its subtask.' : ' and attached each one to its subtask.') +
+      cmpAssignedTxt() + ' Nothing is published until ' + (ids.length === 1 ? 'it is' : 'they are') + ' approved. Find them in the project\'s ' + goA('project:assets', 'Assets') + '.' + (c.ranScripts && c.ranScripts.length ? ' I also wrote ' + c.ranScripts.map(function(id){ return goA('script:' + id, id === 's23' ? 'the page script for the landing page' : 'the storyboards for the reels'); }).join(' and ') + '.' : ''), madeList(made));
     cmpNextQuick();
   }
 
@@ -4719,7 +4719,7 @@
   /* Completing a task assigns it, and each subtask the AI drafted, to the person who used the AI, so it is recorded who made the changes. No chat step. */
   function cmpAssignMe(ids){ var c = cmpS(), me = PERSONAS[S.persona || 'paula'].name, sc = c.scope && !Array.isArray(c.scope) ? [c.scope] : (c.scope || []);
     sc.concat(ids).forEach(function(id){ var k = cmpFind(id, c.proj); if (k) { k.who = me; k.aiDone = false; k.sug = ''; } }); }
-  function cmpAssignedTxt(){ var c = cmpS(), t = c.scope && !Array.isArray(c.scope) ? cmpFind(c.scope, c.proj) : null; return ' I assigned ' + (t ? '<strong>' + esc(t.t) + '</strong>' + (cmpParent(t.id, c.proj) ? '' : ' and the subtasks I drafted') : 'the subtasks I drafted') + ' to you, so it is recorded who made the changes.'; }
+  function cmpAssignedTxt(){ var c = cmpS(), t = c.scope && !Array.isArray(c.scope) ? cmpFind(c.scope, c.proj) : null; return ' I assigned ' + (t ? '<strong>' + esc(t.t) + '</strong>' + (cmpParent(t.id, c.proj) ? '' : ' and its subtasks') : 'the subtasks') + ' to you.'; }
   var MVP_WHERE = 'Marketing › Campaigns 2027 › Sol Viagens — Férias de Julho';
   function cmpMvpNext(){
     var c = cmpS();
@@ -4729,29 +4729,29 @@
     return stepMvpCreate();
   }
   function mvpNoFit(){ return cmpContentIds().filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }); }
-  function mvpSubs(ids){ var c = cmpS(); return ids.map(function(id){ return '<strong>' + esc(cmpFind(id, c.proj).t) + '</strong>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); }
+  function mvpSubs(ids){ var c = cmpS(); return ids.map(function(id){ return '<strong>' + esc(cmpFind(id, c.proj).t) + '</strong>'; }).reduce(function(acc, x, i, all){ return acc + (i === 0 ? '' : i === all.length - 1 ? ' and ' : ', ') + x; }, ''); }
   function stepMvpContent(){
     var c = cmpS(), sc = cmpFind(c.scope, c.proj), sub = cmpParent(c.scope, c.proj);
-    var m = working('Checking what ' + esc(sc.t) + ' needs and the content structures in Liferay...'), sid = Chat.sid;
+    var m = working('Checking what ' + esc(sc.t) + ' needs...'), sid = Chat.sid;
     setTimeout(function(){
       m.remove(); if (sid !== Chat.sid) return;
       c.what = 'contents'; cmpPicked(); c.mvpImg = cmpFileIds(); c.mvpImg.forEach(function(id){ c.pick[id] = false; });
       var ids = cmpContentIds(), nofit = mvpNoFit(), n = ids.length;
-      if (!n) { c.runDone = true; bot(esc(sc.t) + ' doesn\'t need any content I can create yet.' + (c.mvpImg.length ? ' ' + mvpSubs(c.mvpImg) + ' needs images, and I can\'t create images yet.' : '')); return; }
+      if (!n) { c.runDone = true; bot(esc(sc.t) + ' doesn\'t need any content I can create yet.' + (c.mvpImg.length ? ' I can\'t create images.' : '')); return; }
       var list = '<ul class="list list--flush">' + ids.map(function(id){ var t = cmpFind(id, c.proj), x = CMP_STRUCT[id], no = x && cmpIsNew(x);
         return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.t) + '</span><span class="list__subtitle">' + (no ? 'Needs ' + esc(x.n) + ': no structure for it' : esc(CONTENT[id].d.map(function(r){ return draftStruct(id, r); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(', '))) + '</span></div></li>'; }).join('') + '</ul>';
-      var intro = (sub ? esc(sc.t) + ' needs content.' : esc(sc.t) + ' has ' + n + (n === 1 ? ' subtask that needs' : ' subtasks that need') + ' content.') + ' I write each draft from ' + cmpCtx() + '. Everything is created as a draft: nothing is published.' +
-        (c.mvpImg.length ? ' ' + mvpSubs(c.mvpImg) + ' needs images, and I can\'t create images yet, so ' + (c.mvpImg.length === 1 ? 'it stays' : 'they stay') + ' without a draft.' : '');
-      if (!nofit.length) { c.structOk = true; bot(intro + ' Each content fits a structure you already have:', list); think(900, nextStep); return; }
+      var intro = (sub ? esc(sc.t) + ' needs content.' : esc(sc.t) + ' has ' + n + (n === 1 ? ' subtask that needs' : ' subtasks that need') + ' content.') +
+        (c.mvpImg.length ? ' I can\'t create images, so ' + mvpSubs(c.mvpImg) + ' stays without a draft.' : '');
+      if (!nofit.length) { c.structOk = true; bot(intro + ' It all fits your structures:', list); think(900, nextStep); return; }
       var one = nofit.length === 1, need = nofit.map(function(id){ return CMP_STRUCT[id].n; }).filter(function(v, i, a){ return a.indexOf(v) === i; });
-      bot(intro + ' ' + mvpSubs(nofit) + (one ? ' needs' : ' need') + ' ' + need.map(function(x){ return /^[AEIOU]/.test(x) ? 'an ' + x : 'a ' + x; }).join(' and ') + ' structure, and there isn\'t one in Liferay. I can\'t create content structures yet. Do I create ' + (one ? 'that content' : 'those contents') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out?', list +
+      bot(intro + ' ' + mvpSubs(nofit) + (one ? ' needs' : ' need') + ' ' + need.map(function(x){ return /^[AEIOU]/.test(x) ? 'an ' + x : 'a ' + x; }).join(' and ') + ' structure, and there isn\'t one. Do I use Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out?', list +
         btns([{ label:'Use Basic Content', kind:'secondary', ai:false, fn:function(){ user('Use Basic Content.'); think(900, function(){
                 c.structOk = true; c.basic = c.basic || {}; need.forEach(function(x){ c.basic[x] = true; });
-                bot('OK: ' + (one ? 'it will be' : 'they will be') + ' Basic Content, with the text in a single field.'); think(800, nextStep); }); } },
+                bot('OK: ' + (one ? 'it will be' : 'they will be') + ' Basic Content.'); think(800, nextStep); }); } },
               { label:'Leave ' + (one ? 'It' : 'Them') + ' Out', kind:'secondary', ai:false, fn:function(){ user(one ? 'Leave it out.' : 'Leave them out.'); think(900, function(){
                 c.structOk = true; nofit.forEach(function(id){ c.pick[id] = false; });
-                if (!cmpContentIds().length) { c.runDone = true; bot('OK: I leave ' + (one ? 'it' : 'them') + ' out, so there is nothing to create. ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); return; }
-                bot('OK: I leave ' + (one ? 'it' : 'them') + ' out. ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
+                if (!cmpContentIds().length) { c.runDone = true; bot('OK. There is nothing to create: ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); return; }
+                bot('OK: ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
     }, 1800);
   }
   /* An autocomplete in a chat message (type to filter), for lists that can be long: spaces, folders. Picking an option answers.
@@ -4786,7 +4786,7 @@
   function stepMvpFolder(){
     var c = cmpS(), sp = c.space, rel = sp === 'Marketing' ? 'Campaigns 2027 › ' + c.name : c.name, nf = sp + ' › ' + rel;
     var opts = [{ v:'__new', t:'New Folder: ' + rel, icon:'plus', keep:true }].concat(spaceFolders(sp).map(function(f){ return { v:f, icon:'folder' }; }));
-    bot('In which folder of ' + esc(sp) + '? Choose one, or I create a new folder for the project, <strong>' + esc(nf) + '</strong>.',
+    bot('In which folder of ' + esc(sp) + '? Or I create a new one for the project.',
       acField('Folder', 'Search folders in ' + esc(sp), opts, function(v){
         c.dest = 'space';
         if (v === '__new') { c.folder = nf; c.newFolder = true; user('Create a new folder.'); }
@@ -4804,7 +4804,7 @@
       ids.forEach(function(id){ var x = CONTENT[id], t = cmpFind(id, c.proj), k = x.d.length + (x.extra || 0);
         for (var i = 0; i < k; i++) { if (cmpGone(id, i)) continue; rows.push(['web-content', cmpTitle(id, i), esc(draftStruct(id, i < x.d.length ? x.d[i] : [cmpTitle(id, i)])) + ' · ' + esc(t.t), 'draft:' + id + ':' + Math.min(i, x.d.length - 1)]); } });
       var left = (c.mvpImg || []).concat(mvpNoFit().filter(function(id){ return !c.pick[id]; }));
-      bot('Done: I created ' + nc + (nc === 1 ? ' content' : ' contents') + ' as drafts in ' + where + ', and linked ' + (nc === 1 ? 'it' : 'each one') + ' to ' + (ids.length === 1 ? 'its subtask' : 'its subtask') + ' and to the project, with the task\'s persona and funnel stage, so ' + (nc === 1 ? 'it counts' : 'they count') + ' in the project\'s ' + goA('project:assets', 'Assets') + '.' + cmpAssignedTxt() + ' Nothing is published.' +
+      bot('Done: I created ' + nc + (nc === 1 ? ' content' : ' contents') + ' as drafts in ' + where + ', linked to ' + (ids.length === 1 ? 'its subtask' : 'their subtasks') + ' and to the project\'s ' + goA('project:assets', 'Assets') + '.' + cmpAssignedTxt() + ' Nothing is published.' +
         (left.length ? ' ' + mvpSubs(left) + (left.length === 1 ? ' stays' : ' stay') + ' without a draft.' : ''), madeList(rows));
       setQuick([]);
     }, 3000);
