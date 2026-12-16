@@ -2692,7 +2692,7 @@
     if (Chat.goal === 'make') rows.push(['Choose How to Create the Content', !!S.mkModeSet], ['Pick the Documents', S.makeRefs.length > 0]);
     if (Chat.goal === 'mock') rows = [['Space for the Pages: ' + S.space, true], ['Brand Voice for the Space', !!S.brand], ['Bring the Designs', S.mocks.length > 0], ['Rebuild the Pages with Fragments', !!S.mkDone]];
     if (Chat.goal === 'content') { var cc = cmpS(), dn = !!cc.runDone || !cmpLeft(cc.scope).length; rows = [[cc.scope ? 'Task: ' + cmpScopeName(cc.scope) : 'Project with Its Tasks', !!cc.created], ['Choose What AI Creates: Contents or Files', !!cc.what || dn], ['Look for Contents and Files You Already Have', !!cc.searched || dn], ['Check the Content Structures', !!cc.structOk || dn], ['Review the Drafts and Their Titles', !!cc.reviewed || dn], ['Choose Where to Create Them', !!cc.dest || dn], ['Create Them as Drafts and Attach Them to Their Subtasks', dn]]; }
-    if (Chat.goal === 'idea') rows = [['Share the Campaign Documents', cmpS().file], ['Review the Proposal', cmpS().created], ['Create the Project', cmpS().created]];
+    if (Chat.goal === 'idea') rows = [['Share the Campaign Documents', cmpS().file]].concat(MVP ? [] : [['Check the Personas and Funnel Stages', !!cmpS().audDone]]).concat([['Review the Proposal', cmpS().created], ['Create the Project', cmpS().created]]);
     if (Chat.goal === 'brief') rows.push(['Read the Campaign Brief', S.makeRefs.indexOf('d3') > -1], ['Plan the Campaign and Draft the Site', !!S.mkDone]);
     var list = '<ul class="list list--flush">' + rows.map(function(r, i){
       return '<li class="list__row"><div class="list__content"><span class="list-text">' + (i + 1) + '. ' + r[0] + '</span></div>' + (r[1] ? '<div class="list__actions">' + label('Done','success') + '</div>' : '') + '</li>';
@@ -3664,7 +3664,7 @@
       var members = ['Paula Rocha'].concat(Object.keys(people));
       $('#cmp-d-info').innerHTML = '<dt>State</dt><dd><button class="btn btn--secondary btn--sm picker__trigger" type="button"><span class="picker__trigger-text">Not Started</span><svg class="lexicon-icon lexicon-icon-sm"><use href="#caret-double-l"></use></svg></button></dd>' +
         '<dt>Manager</dt><dd>' + person('Paula Rocha') + '</dd><dt>Sponsor</dt><dd></dd><dt>Due Date</dt><dd>Jul 15, 2027</dd>' +
-        '<dt>Personas</dt><dd>' + CMP_PERSONAS.join(', ') + '</dd><dt>Funnel Stages</dt><dd>' + CMP_FUNNEL.join(', ') + '</dd><dt>Tags</dt><dd></dd>';
+        '<dt>Personas</dt><dd>' + (c.audKeep ? '' : (c.audP || CMP_PERSONAS).join(', ')) + '</dd><dt>Funnel Stages</dt><dd>' + (c.audKeep ? '' : (c.audF || CMP_FUNNEL).join(', ')) + '</dd><dt>Tags</dt><dd></dd>';
       $('#cmp-members-title').textContent = 'Members (' + members.length + ')';
       $('#cmp-d-members').innerHTML = members.map(function(m, i){ return '<li class="list__row"><div class="list__content"><span class="list-text">' + person(m + (i ? '' : ' (Owner)')) + '</span></div></li>'; }).join('');
     }
@@ -3779,8 +3779,10 @@
   function chatHint(t){ var f = $('#chat-input'); if (f) f.placeholder = (MVP ? '' : t) || 'Ask me anything...'; }
   function stepIdeaFile(){
     Chat.wait = 'idea'; chatHint('Describe what the project needs...');
-    bot('How do you want to start? Upload the campaign documents: a briefing, meeting notes or the full campaign description. You can upload several. Or write below what the project needs: the goal, who it is for, the channels and the launch date.',
-      btns([{ label:'Upload Files', icon:'upload', kind:'secondary', fn:function(){ var cf = cmpS().conflict, src = cf ? IDEA_CONFLICT : IDEA_SOURCES; cmpSetFile(IDEA_DEFAULT, 'upload'); cmpS().sources = src.slice();
+    /* MVP: one document only. */
+    bot(MVP ? 'How do you want to start? Upload the campaign document: a briefing, meeting notes or the full campaign description, in one file. Or write below what the project needs: the goal, who it is for, the channels and the launch date.'
+      : 'How do you want to start? Upload the campaign documents: a briefing, meeting notes or the full campaign description. You can upload several. Or write below what the project needs: the goal, who it is for, the channels and the launch date.',
+      btns([{ label: MVP ? 'Upload File' : 'Upload Files', icon:'upload', kind:'secondary', fn:function(){ var cf = cmpS().conflict, src = MVP ? IDEA_SOURCES.slice(0, 1) : cf ? IDEA_CONFLICT : IDEA_SOURCES; cmpSetFile(IDEA_DEFAULT, 'upload'); cmpS().sources = src.slice();
         userFiles(src);
         think(1500, cf ? stepIdeaConflict : stepIdeaPlan); } }]));
   }
@@ -3836,10 +3838,50 @@
     var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ var due = r[0] === 'Launch' && cmpS().due; return '<tr><td class="list-text--strong nowrap">' + (due ? 'Due Date' : r[0]) + '</td><td>' + (due ? esc(cmpS().due) + '<span class="list__subtitle">From your answer</span>' : r[1]) + (txt || due ? '' : '<span class="list__subtitle">' + (cmpS().sources && cmpS().sources.length === 2 && cmpS().sources[1][0] === IDEA_SOURCES[1][0] ? 'From the ' + r[2].replace('Campaign idea', 'campaign idea') : 'From ' + esc(cmpS().sources[0][0])) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
     var src = cmpS().sources || [], sample = src.length === 2 && src[1][0] === IDEA_SOURCES[1][0];
     if (!MVP) bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', MVP ? '' : folded('Show What I Understood', list));
-    think(900, function(){
+    var plan = function(){
       var m = working('Planning the project, its tasks and their briefs...'), sid = Chat.sid;
       setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return; cmpS().draft = clonePlan(); cmpS().briefs = {}; stepIdeaReview(); }, 2600);
-    });
+    };
+    think(900, MVP ? plan : function(){ stepIdeaAudience(plan); });
+  }
+  /* Personas and funnel stages (full version only). They tag every task and asset of the project, and the
+     Content Coverage Matrix counts the assets by them. When the ones in Liferay don't fit the project's goals and audience,
+     the Personas and Funnel Stages agent proposes new ones, and the person decides: create them or keep the current ones. */
+  var AUD_OLD = { p:['Premium Cardholder', 'Small Business Owner', 'Retiree'], f:['Lead', 'Opportunity', 'Customer'] }, AUD_MADE = false;
+  var AUD_NEW_P = [['Young Traveler', 'Aged 25 to 35, travels 2 to 4 times a year and wants miles and travel perks'], ['Frequent Flyer', 'Flies every month and already collects miles with the partner airline'], ['Family Planner', 'Plans the July holidays for the family; compares installments and travel insurance']];
+  var AUD_NEW_F = [['Awareness', 'Discovers the Sol Viagens card and the double miles offer'], ['Consideration', 'Compares the card, its rates and its benefits'], ['Decision', 'Applies for the card before the July holidays']];
+  function stepIdeaAudience(next){
+    var c = cmpS();
+    if (AUD_MADE) {
+      c.audDone = true;
+      bot('I checked the personas and funnel stages in Liferay. ' + CMP_PERSONAS.join(', ') + ', and ' + CMP_FUNNEL.join(', ') + ' fit this project, so I use them for its tasks and assets.');
+      return think(700, next);
+    }
+    var m = bot('Before I plan the tasks, I checked the personas and funnel stages in Liferay. They tag every task and asset of the project, and the Content Coverage Matrix counts the assets by them. The ones you have don’t fit this project:' +
+      '<ul class="m-0"><li><strong>Personas:</strong> ' + AUD_OLD.p.join(', ') + '. None of them is the audience in the briefing: young travelers aged 25 to 35.</li>' +
+      '<li><strong>Funnel stages:</strong> ' + AUD_OLD.f.join(', ') + '. They follow up sales leads, not a campaign that takes people from discovering the card to applying for it.</li></ul>' +
+      'I can create these for the project. Unselect the ones you don’t want; nothing is created until you confirm.',
+      '<span class="ai-chat__section-label">Personas</span>' + checks('audp', AUD_NEW_P.map(function(x, i){ return { id:'p' + i, t:x[0], sub:x[1], on:true }; })) +
+      '<span class="ai-chat__section-label">Funnel Stages</span>' + checks('audf', AUD_NEW_F.map(function(x, i){ return { id:'f' + i, t:x[0], sub:x[1], on:true }; })) +
+      btns([{ label:'Create Them', ai:true, fn:function(){
+          var ps = checked(m, 'audp').map(function(v){ return AUD_NEW_P[+v.slice(1)][0]; }), fs = checked(m, 'audf').map(function(v){ return AUD_NEW_F[+v.slice(1)][0]; });
+          if (!ps.length && !fs.length) return false;
+          lock(); user('Create them.');
+          var w = working('Creating the personas and funnel stages...'), sid = Chat.sid;
+          setTimeout(function(){ w.remove(); if (sid !== Chat.sid) return;
+            AUD_MADE = true; c.audDone = true; c.audP = ps; c.audF = fs;
+            var what = [ps.length ? ps.length + (ps.length === 1 ? ' persona' : ' personas') : '', fs.length ? fs.length + (fs.length === 1 ? ' funnel stage' : ' funnel stages') : ''].filter(Boolean).join(' and ');
+            bot('Done: I created ' + what + ' in Liferay. The project and its tasks use them, so the Content Coverage Matrix counts its assets by them.',
+              madeList([].concat(ps.length ? [['users', ps.length + (ps.length === 1 ? ' Persona' : ' Personas'), esc(ps.join(', ')), 'toast:Opens the personas in the Projects settings (not in this prototype).']] : [],
+                fs.length ? [['filter', fs.length + (fs.length === 1 ? ' Funnel Stage' : ' Funnel Stages'), esc(fs.join(', ')), 'toast:Opens the funnel stages in the Projects settings (not in this prototype).']] : [])));
+            think(800, next);
+          }, 2200);
+        } },
+        { label:'Keep the Current Ones', kind:'secondary', ai:false, fn:function(){
+          lock(); c.audDone = true; c.audKeep = true; user('Keep the current ones.');
+          think(700, function(){ bot('OK, I don’t create anything. The tasks won’t have a persona or a funnel stage, so their assets show under No Persona and No Funnel in the Content Coverage Matrix until you set them.'); think(800, next); });
+        } }]));
+    function lock(){ $$('input, button', m).forEach(function(x){ x.disabled = true; }); }
   }
   /* Proposed tasks, reviewed in the chat before anything is created */
   function ideaTable(list, isNew){
