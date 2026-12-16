@@ -2488,7 +2488,7 @@
   var CTX = {
     cms:   { label:'Marketing › Contents', icon:'catalog', hello:'Hi Ana. You are in Marketing › Contents. What do you need?' },
     aihub: { label:'AI Hub › Agent Builder', icon:'magic', hello:'Hi Ana. You are in AI Hub › Agent Builder. What do you need?' },
-    cmp:   { label:'Projects', icon:'archive', hello:'Hi Ana. I can turn a campaign idea into a project: share a document or tell me what the project needs, and I plan every task and subtask for you to review.' },
+    cmp:   { label:'Projects', icon:'archive', hello:'Hi Ana. I can turn a campaign idea into a project, planning every task and subtask for you to review, and complete the tasks and subtasks of your projects by writing their drafts in Liferay. Share a document, tell me what the project needs, or ask me to complete a task.' },
     make:  { label:'Site Generator', icon:'magic', hello:'Hi Ana. I can help you set up the generation, bring documents from Google Drive as references and, once the pages exist, refine them. Try commands like "Make the banner smaller" or "Use 3 images in the carousel".' }
   };
   var GOALS = {
@@ -4779,7 +4779,7 @@
   /* MVP "where": the space (selector, when there are several), then a new folder for the project or the folder selector, opened in that space */
   function stepMvpWhere(){
     var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids);
-    if (spaces.length === 1) { c.space = spaces[0]; bot('I create them in <strong>' + esc(spaces[0]) + '</strong>, your only space.'); think(700, stepMvpFolder); return; }
+    if (spaces.length === 1) { c.space = spaces[0]; stepMvpFolder(); return; } /* only one space: no question, it goes straight to the folder */
     bot('Where do I create them? Choose the space:', spaceField(spaces, function(sp){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); }));
   }
   function spaceFolders(sp){ var out = []; (function walk(node, path){ Object.keys(node.kids || {}).forEach(function(k){ var pth = path.concat([k]); out.push(pth.join(' › ')); walk(node.kids[k], pth); }); })(CMS_FOLDERS.kids[sp], []); return out; }
