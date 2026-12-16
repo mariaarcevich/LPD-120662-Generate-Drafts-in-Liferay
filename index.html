@@ -3688,13 +3688,23 @@
     if (c.dest === 'drive') return st && !basic ? 'Google Sheet' : 'Google Doc';
     return st && !basic ? (r ? draftStruct(id, r) : st.n) : 'Basic Content';
   }
+  // Task / subtask page: the actions menu after the breadcrumb. Complete Task / Complete Subtask lives here.
+  function cmpTaskMenu(t, par){
+    var x = CONTENT[t.id];
+    var ai = par ? !!(x && x.d && !cmpDone(t.id)) : !!cmpLeft(t.id).length;
+    return '<span class="menu-anchor" data-menu><button class="cms-breadcrumb__action" type="button" aria-label="More Actions" aria-haspopup="menu" aria-expanded="false" data-menu-trigger><svg class="lexicon-icon lexicon-icon-sm"><use href="#ellipsis-v"></use></svg></button>' +
+      '<ul class="dropdown" role="menu" style="min-width: 200px;">' +
+      (ai ? '<li><button class="dropdown__item" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (par ? 'Complete Subtask' : 'Complete Task') + '</button></li><li class="dropdown__divider" role="separator"></li>' : '') +
+      '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('pencil', 'dropdown__item-icon') + 'Edit</button></li>' +
+      '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('trash', 'dropdown__item-icon') + 'Delete</button></li></ul></span>';
+  }
   function cmpRenderTask(){
     var c = cmpS(), t = cmpFind(c.task, c.proj); if (!t) { c.view = 'project'; return renderCmp(); }
     var par = cmpParent(t.id, c.proj), sep = '<svg class="lexicon-icon cms-breadcrumb__sep"><use href="#slash"></use></svg>';
     $('#cmp-t-crumb').innerHTML = '<li class="cms-breadcrumb__item"><a href="#" data-cmp-list>Projects</a>' + sep + '</li>' +
       '<li class="cms-breadcrumb__item"><a href="#" data-cmp-open="tasks">' + esc(c.name) + '</a>' + sep + '</li>' +
       (par ? '<li class="cms-breadcrumb__item"><a href="#" data-cmp-task="' + par.id + '">' + esc(par.t) + '</a>' + sep + '</li>' : '') +
-      '<li class="cms-breadcrumb__item" aria-current="page"><span>' + esc(t.t) + '</span><button class="cms-breadcrumb__action" type="button" aria-label="More Actions"><svg class="lexicon-icon lexicon-icon-sm"><use href="#ellipsis-v"></use></svg></button></li>';
+      '<li class="cms-breadcrumb__item" aria-current="page"><span>' + esc(t.t) + '</span>' + cmpTaskMenu(t, par) + '</li>';
     var x = CONTENT[t.id];
     $('#cmp-t-desc').textContent = TASK_DESC[t.id] || (t.t + ', part of ' + (par ? par.t : c.name) + '.' + (t.needs.length ? ' It needs: ' + t.needs.join(', ') + '.' : ''));
     $('#cmp-t-brief').innerHTML = par ? 'From the <a href="#" data-cmp-task="' + par.id + '">' + esc(par.t) + '</a> brief: ' + esc(cmpBrief(par.id)) : esc(cmpBrief(t.id)) || '<span class="muted">—</span>';
@@ -3714,15 +3724,13 @@
       if (total > x.d.length) rows.push('<tr><td colspan="5"><a href="#" data-cmp-draft="' + t.id + '">And ' + (total - x.d.length) + ' more</a></td></tr>');
     }
     $('#cmp-t-assets-title').textContent = 'Assets (' + total + ')';
-    var canAI = x && x.d && !cmpDone(t.id);
     $('#cmp-t-assets').innerHTML = rows.length
       ? '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 40%;">Title</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
-      : '<div class="card cmp-side"><div class="cmp-side__body row row--between"><span class="muted">' + (canAI ? 'No assets yet. AI can create the ' + esc(t.needs.join(', ')) + ' for this ' + (par ? 'subtask' : 'task') + ', as a draft attached here.' : 'No assets yet.') + '</span>' +
-        (canAI ? '<button class="btn btn--secondary btn--ai btn--sm" type="button" data-cmp-complete="' + t.id + '">' + icon('stars') + (par ? 'Complete Subtask' : 'Complete Task') + '</button>' : '') + '</div></div>';
+      : '<div class="card cmp-side"><div class="cmp-side__body"><span class="muted">No assets yet.</span></div></div>';
     // Subtasks
     var kids = t.kids || [];
     $('#cmp-t-subs-title').textContent = 'Subtasks (' + kids.length + ')';
-    $('#cmp-t-subs-actions').innerHTML = (!par && cmpLeft(t.id).length ? '<button class="btn btn--secondary btn--ai btn--sm" type="button" data-cmp-complete="' + t.id + '">' + icon('stars') + 'Complete Task</button>' : '') + (kids.length ? '<button class="btn btn--secondary btn--sm" type="button">New Subtask</button>' : '');
+    $('#cmp-t-subs-actions').innerHTML = (kids.length ? '<button class="btn btn--secondary btn--sm" type="button">New Subtask</button>' : '');
     $('#cmp-t-subs').innerHTML = kids.length
       ? '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 40%;">Title</th><th>Assignee</th><th>Due Date</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' +
         kids.map(function(k){ var ks = cmpTaskState(k); return '<tr><td><a href="#" class="table__title" data-cmp-task="' + k.id + '">' + esc(k.t) + '</a></td><td class="nowrap">' + (k.who ? person(k.who) : k.aiDone ? '<span class="muted">—</span>' : '') + '</td><td class="nowrap">' + k.due + '</td><td>' + label(ks[0], ks[1]) + '</td>' + KEBAB + '</tr>'; }).join('') + '</tbody></table>'
