@@ -4434,7 +4434,7 @@
     var list = '<ul class="list list--flush">' + left.map(function(id){ var t = cmpFind(id, c.proj);
       return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.needs.join(', ')) + '</span><span class="list__subtitle">' + esc(t.t) + ' · needs ' + esc(CMP_STRUCT[id].n) + '</span></div></li>'; }).join('') + '</ul>';
     bot('OK: I don\'t create ' + (news.length === 1 ? 'that structure' : 'those structures') + '. What do I do with the ' + (one ? 'content that doesn\'t' : left.length + ' contents that don\'t') + ' fit any? I can create ' + (one ? 'it' : 'them') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out, so ' + (one ? 'its subtask stays' : 'their subtasks stay') + ' without a draft.', list +
-      btns([{ label:'Use Basic Content', ai:true, fn:function(){ user('Use Basic Content.'); think(900, function(){
+      btns([{ label:'Use Basic Content', kind:'secondary', ai:false, fn:function(){ user('Use Basic Content.'); think(900, function(){
               c.structOk = true; c.newStructs = []; c.basic = c.basic || {}; news.forEach(function(x){ c.basic[x.n] = true; });
               bot('OK: ' + (one ? 'it will be' : 'those contents will be') + ' Basic Content, with the text in a single field.'); think(800, nextStep); }); } },
             { label:'Leave ' + (one ? 'It' : 'Them') + ' Out', kind:'secondary', ai:false, fn:function(){ user(one ? 'Leave it out.' : 'Leave them out.'); think(900, function(){
@@ -4737,7 +4737,7 @@
       if (!nofit.length) { c.structOk = true; bot(intro + ' Each content fits a structure you already have:', list); think(900, nextStep); return; }
       var one = nofit.length === 1, need = nofit.map(function(id){ return CMP_STRUCT[id].n; }).filter(function(v, i, a){ return a.indexOf(v) === i; });
       bot(intro + ' ' + mvpSubs(nofit) + (one ? ' needs' : ' need') + ' ' + need.map(function(x){ return /^[AEIOU]/.test(x) ? 'an ' + x : 'a ' + x; }).join(' and ') + ' structure, and there isn\'t one in Liferay. I can\'t create content structures yet. Do I create ' + (one ? 'that content' : 'those contents') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out?', list +
-        btns([{ label:'Use Basic Content', ai:true, fn:function(){ user('Use Basic Content.'); think(900, function(){
+        btns([{ label:'Use Basic Content', kind:'secondary', ai:false, fn:function(){ user('Use Basic Content.'); think(900, function(){
                 c.structOk = true; c.basic = c.basic || {}; need.forEach(function(x){ c.basic[x] = true; });
                 bot('OK: ' + (one ? 'it will be' : 'they will be') + ' Basic Content, with the text in a single field.'); think(800, nextStep); }); } },
               { label:'Leave ' + (one ? 'It' : 'Them') + ' Out', kind:'secondary', ai:false, fn:function(){ user(one ? 'Leave it out.' : 'Leave them out.'); think(900, function(){
