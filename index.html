@@ -2546,6 +2546,14 @@
       return '<button class="' + cls + '" type="button" data-chat="' + reg(b.fn) + '">' + (b.icon ? icon(b.icon) : '') + b.label + '</button>';
     }).join('') + '</div>';
   }
+  /* A date field in a chat message, for when the agent asks for a date: the person picks it instead of typing it. */
+  function dateField(lbl, fn){
+    var id = 'df' + (++Chat.n);
+    return '<div class="input"><label class="input__label" for="' + id + '">' + lbl + '</label><div class="input-group input-group--sm"><input class="input__field" type="date" id="' + id + '" min="2027-01-01"><button class="btn btn--primary btn--sm" type="button" data-chat="' + reg(function(){
+      var f = document.getElementById(id), v = f && f.value; if (!v) { if (f) f.focus(); return false; }
+      fn(new Date(v + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }));
+    }) + '">Use This Date</button></div></div>';
+  }
   function checks(name, rows){
     return '<ul class="list list--flush">' + rows.map(function(r){
       return '<li class="list__row"><label class="checkbox list__select" aria-label="Select ' + esc(r.t) + '"><input type="checkbox" class="checkbox__input" data-ck="' + name + '" value="' + r.id + '"' + (r.on ? ' checked' : '') + '><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label>' +
@@ -3749,7 +3757,7 @@
   }
   function cmpCreate(){
     var c = cmpS(); c.plan = c.draft || clonePlan(); c.planned = true;
-    c.proj = JSON.parse(JSON.stringify(c.plan)); c.created = true; c.docs = (c.sources && c.sources.length ? c.sources : IDEA_SOURCES).slice(); c.open = {}; c.view = 'project'; c.tab = 'tasks'; renderCmp();
+    c.proj = JSON.parse(JSON.stringify(c.plan)); c.created = true; c.docs = (c.sources && c.sources.length ? c.sources : IDEA_SOURCES).slice(); c.open = {}; c.view = MVP ? 'list' : 'project'; c.tab = 'tasks'; renderCmp(); // MVP: stays on the Projects list; the chat links to the project
     return cmpCount(c.proj, true);
   }
   function cmpSetFile(name, src){ var c = cmpS(); c.file = true; c.fileSrc = src; IDEA_FILE = name; }
@@ -3783,8 +3791,10 @@
   function dueLabel(t){ var d = (t || '').match(DATE_RX); return d ? (t.length <= 24 ? t.replace(/\.$/, '') : d[0]) : ''; }
   function stepIdeaDue(again){
     Chat.wait = 'due'; chatHint('Type the due date...');
-    bot(again ? 'I couldn’t find a date in that. What is the project’s due date?' :
-      'Got it. Before I plan the project, I need one required detail that your description doesn’t give: <strong>the due date</strong>. I schedule every task backwards from it. What is the project’s due date?');
+    var m = bot(again ? 'I couldn’t find a date in that. What is the project’s due date?' :
+      'Got it. Before I plan the project, I need one required detail that your description doesn’t give: <strong>the due date</strong>. I schedule every task backwards from it. What is the project’s due date?',
+      dateField('Due Date', function(d){ $$('#chat-body .ideadue input, #chat-body .ideadue button').forEach(function(x){ x.disabled = true; }); ideaDueSet(d); }));
+    m.classList.add('ideadue');
   }
   function ideaDueSet(t){
     Chat.wait = null; chatHint();
@@ -3795,8 +3805,9 @@
   function stepIdeaConflict(){
     Chat.wait = 'conflict'; chatHint('Choose a date or type another...');
     var m = bot('Before I plan the project, I need you to decide one thing: the documents disagree on <strong>the launch date</strong>.<ul class="m-0">' +
-      CONFLICT_DATES.map(function(d){ return '<li>' + esc(d[1]) + ' says <strong>' + d[0] + '</strong></li>'; }).join('') + '</ul>Which one do I use? You can also type another date.',
-      btns(CONFLICT_DATES.map(function(d){ return { label:d[0], kind:'secondary', ai:false, fn:function(){ ideaConflictSet(d[0], 'Use ' + d[0] + '.'); } }; })));
+      CONFLICT_DATES.map(function(d){ return '<li>' + esc(d[1]) + ' says <strong>' + d[0] + '</strong></li>'; }).join('') + '</ul>Which one do I use? You can also pick another date.',
+      btns(CONFLICT_DATES.map(function(d){ return { label:d[0], kind:'secondary', ai:false, fn:function(){ ideaConflictSet(d[0], 'Use ' + d[0] + '.'); } }; })) +
+      dateField('Another Launch Date', function(d){ ideaConflictSet(d, 'Use ' + d + '.'); }));
     m.classList.add('ideaconflict');
   }
   function ideaConflictSet(d, said){
@@ -3823,7 +3834,7 @@
     var txt = cmpS().fileSrc === 'text';
     var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ var due = r[0] === 'Launch' && cmpS().due; return '<tr><td class="list-text--strong nowrap">' + (due ? 'Due Date' : r[0]) + '</td><td>' + (due ? esc(cmpS().due) + '<span class="list__subtitle">From your answer</span>' : r[1]) + (txt || due ? '' : '<span class="list__subtitle">' + (cmpS().sources && cmpS().sources.length === 2 && cmpS().sources[1][0] === IDEA_SOURCES[1][0] ? 'From the ' + r[2].replace('Campaign idea', 'campaign idea') : 'From ' + esc(cmpS().sources[0][0])) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
     var src = cmpS().sources || [], sample = src.length === 2 && src[1][0] === IDEA_SOURCES[1][0];
-    bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', MVP ? '' : folded('Show What I Understood', list));
+    if (!MVP) bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', MVP ? '' : folded('Show What I Understood', list));
     think(900, function(){
       var m = working('Planning the project, its tasks and their briefs...'), sid = Chat.sid;
       setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return; cmpS().draft = clonePlan(); cmpS().briefs = {}; stepIdeaReview(); }, 2600);
@@ -3831,9 +3842,10 @@
   }
   /* Proposed tasks, reviewed in the chat before anything is created */
   function ideaTable(list, isNew){
-    return '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th>Task</th><th>Deliverable</th><th>Due Date</th><th class="table__cell--gutter"></th></tr></thead><tbody>' +
+    /* MVP: a Subtasks column with the count instead of the deliverable. */
+    return '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th>Task</th><th>' + (MVP ? 'Subtasks' : 'Deliverable') + '</th><th>Due Date</th><th class="table__cell--gutter"></th></tr></thead><tbody>' +
       list.map(function(t){
-        return '<tr' + (t.id === isNew ? ' class="is-selected"' : '') + '><td class="list-text--strong">' + (MVP ? esc(t.t) : '<a href="#" class="table__title" data-idea-ask="' + t.id + '">' + esc(t.t) + '</a>') + '<span class="list__subtitle">' + t.kids.length + ' subtasks</span></td><td>' + (TASK_DLV[t.id] ? label(TASK_DLV[t.id], 'secondary') : '<span class="muted">—</span>') + '</td><td class="nowrap">' + t.due.replace(', 2027', '') + '</td>' +
+        return '<tr' + (t.id === isNew ? ' class="is-selected"' : '') + '><td class="list-text--strong">' + (MVP ? esc(t.t) : '<a href="#" class="table__title" data-idea-ask="' + t.id + '">' + esc(t.t) + '</a><span class="list__subtitle">' + t.kids.length + ' subtasks</span>') + '</td><td>' + (MVP ? t.kids.length : TASK_DLV[t.id] ? label(TASK_DLV[t.id], 'secondary') : '<span class="muted">—</span>') + '</td><td class="nowrap">' + t.due.replace(', 2027', '') + '</td>' +
           '<td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Remove ' + esc(t.t) + '" title="Remove" data-idea-remove="' + t.id + '">' + icon('trash') + '</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -3856,8 +3868,8 @@
   function stepIdeaReview(){
     var c = cmpS(), n = cmpCount(c.draft, true);
     Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
-    var m = bot('This is the project I would create, with its description and goals, and ' + n.tasks + ' tasks with ' + n.subs + ' subtasks. Each task has a description and a brief, and the deliverable it produces when it has one. They run from Apr 5 to Jul 15, 2027, so everything is ready for the launch on ' + ((cmpS().due || 'Jul 1').replace(', 2027', '')) + (MVP ? '. Nothing is created yet: remove a task, tell me what to add or change, or create the project.' : '. I also added 2 Legal reviews, because rates and insurance terms always need one. Nothing is created yet: select a task to see its brief, remove one, ask me to add or change anything, or create the project.'),
-      ideaProposal() + ideaTable(c.draft) + ideaReviewActions());
+    var m = bot((MVP ? 'Got it. These are the ' + n.tasks + ' tasks and ' + n.subs + ' subtasks I would create for the project, which also gets a description and goals.' : 'This is the project I would create, with its description and goals, and ' + n.tasks + ' tasks with ' + n.subs + ' subtasks.') + ' Each task has a description and a brief, and the deliverable it produces when it has one. They run from Apr 5 to Jul 15, 2027, so everything is ready for the launch on ' + ((cmpS().due || 'Jul 1').replace(', 2027', '')) + (MVP ? '. Nothing is created yet: remove a task, tell me what to add or change, or create the project.' : '. I also added 2 Legal reviews, because rates and insurance terms always need one. Nothing is created yet: select a task to see its brief, remove one, ask me to add or change anything, or create the project.'),
+      (MVP ? '' : ideaProposal()) + ideaTable(c.draft) + ideaReviewActions());
     m.classList.add('ideareview');
     ideaQuick();
   }
@@ -3983,7 +3995,7 @@
     var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project' : 'The ' + nd + ' documents are attached to the project';
     var made = madeList([['archive', c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
     if (MVP) {
-      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it.',
+      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks. It is first in the Projects list; open it from here:',
         madeList([['archive', c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]));
       setQuick([]);
       return;
