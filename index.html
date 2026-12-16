@@ -4754,22 +4754,26 @@
                 bot('OK: I leave ' + (one ? 'it' : 'them') + ' out. ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
     }, 1800);
   }
-  /* A space selector in a chat message: an autocomplete (type to filter), because a person can have many spaces. Picking a space answers. */
-  function spaceField(spaces, fn){
+  /* An autocomplete in a chat message (type to filter), for lists that can be long: spaces, folders. Picking an option answers.
+     opts: [{ v, t, icon?, keep? }] — keep = always shown (e.g. the create-a-new-folder option), followed by a divider. */
+  function acField(lbl, ph, opts, fn){
     var id = 'sf' + (++Chat.n);
     (window.__sf = window.__sf || {})[id] = fn;
-    return '<div class="input input--sm" data-sf="' + id + '"><label class="input__label" for="' + id + '">Space</label><div class="autocomplete">' +
-      '<input class="input__field autocomplete__field" type="text" id="' + id + '" placeholder="Search spaces" autocomplete="off" role="combobox" aria-expanded="false">' +
+    var items = opts.map(function(o){ return '<li' + (o.keep ? ' data-sf-keep' : '') + '><button class="dropdown__item" type="button" role="option" data-sf-pick="' + esc(o.v) + '">' + (o.icon ? icon(o.icon, 'dropdown__item-icon') : '') + esc(o.t || o.v) + '</button></li>' +
+      (o.keep ? '<li class="dropdown__divider" role="separator" data-sf-keep></li>' : ''); }).join('');
+    return '<div class="input input--sm" data-sf="' + id + '"><label class="input__label" for="' + id + '">' + lbl + '</label><div class="autocomplete">' +
+      '<input class="input__field autocomplete__field" type="text" id="' + id + '" placeholder="' + ph + '" autocomplete="off" role="combobox" aria-expanded="false">' +
       '<span class="autocomplete__caret">' + icon('caret-double-l') + '</span></div>' +
-      '<ul class="dropdown autocomplete__menu" role="listbox" style="display: none;">' + spaces.map(function(sp){ return '<li><button class="dropdown__item" type="button" role="option" data-sf-pick="' + esc(sp) + '">' + esc(sp) + '</button></li>'; }).join('') + '</ul></div>';
+      '<ul class="dropdown autocomplete__menu" role="listbox" style="display: none;">' + items + '</ul></div>';
   }
+  function spaceField(spaces, fn){ return acField('Space', 'Search spaces', spaces.map(function(sp){ return { v:sp }; }), fn); }
   function sfShow(w, on){ var m = $('.autocomplete__menu', w), f = $('.autocomplete__field', w); m.style.display = on ? '' : 'none'; f.setAttribute('aria-expanded', on ? 'true' : 'false'); }
   document.addEventListener('focusin', function(e){ var w = e.target.closest && e.target.closest('[data-sf]'); if (w && e.target.classList.contains('autocomplete__field')) sfShow(w, true); });
   document.addEventListener('input', function(e){ var w = e.target.closest && e.target.closest('[data-sf]'); if (!w) return; var q = e.target.value.trim().toLowerCase(), any = false;
-    $$('[data-sf-pick]', w).forEach(function(b){ var on = b.getAttribute('data-sf-pick').toLowerCase().indexOf(q) > -1; b.parentNode.style.display = on ? '' : 'none'; if (on) any = true; }); sfShow(w, any); });
+    $$('[data-sf-pick]', w).forEach(function(b){ var li = b.parentNode; if (li.hasAttribute('data-sf-keep')) return; var on = b.textContent.toLowerCase().indexOf(q) > -1; li.style.display = on ? '' : 'none'; if (on) any = true; }); sfShow(w, true); });
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-sf-pick]');
-    if (b) { var w = b.closest('[data-sf]'), f = $('.autocomplete__field', w), sp = b.getAttribute('data-sf-pick'); f.value = sp; f.disabled = true; sfShow(w, false); window.__sf[w.getAttribute('data-sf')](sp); return; }
+    if (b) { var w = b.closest('[data-sf]'), f = $('.autocomplete__field', w), sp = b.getAttribute('data-sf-pick'); f.value = b.textContent; f.disabled = true; sfShow(w, false); window.__sf[w.getAttribute('data-sf')](sp); return; }
     $$('[data-sf]').forEach(function(w){ if (!w.contains(e.target)) sfShow(w, false); });
   });
   /* MVP "where": the space (selector, when there are several), then a new folder for the project or the folder selector, opened in that space */
@@ -4778,12 +4782,16 @@
     if (spaces.length === 1) { c.space = spaces[0]; bot('I create them in <strong>' + esc(spaces[0]) + '</strong>, your only space.'); think(700, stepMvpFolder); return; }
     bot('Where do I create them? Choose the space:', spaceField(spaces, function(sp){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); }));
   }
+  function spaceFolders(sp){ var out = []; (function walk(node, path){ Object.keys(node.kids || {}).forEach(function(k){ var pth = path.concat([k]); out.push(pth.join(' › ')); walk(node.kids[k], pth); }); })(CMS_FOLDERS.kids[sp], []); return out; }
   function stepMvpFolder(){
-    var c = cmpS(), sp = c.space, nf = sp === 'Marketing' ? 'Marketing › Campaigns 2027 › ' + c.name : sp + ' › ' + c.name;
-    var m = bot('In which folder of ' + esc(sp) + '? I can create a new folder for the project, <strong>' + esc(nf) + '</strong>, or you can choose a folder.',
-      btns([{ label:'Create a New Folder', kind:'secondary', ai:false, fn:function(){ c.dest = 'space'; c.folder = nf; c.newFolder = true; user('Create a new folder.'); think(700, nextStep); } },
-            { label:'Choose a Folder', kind:'secondary', ai:false, fn:function(){ folderOpen(function(p){ c.dest = 'space'; c.space = p.split(' › ')[0]; c.folder = p; c.newFolder = !!(fNode(p.split(' › ')).isNew); user('In ' + p + '.'); think(700, nextStep); }, [sp]); return 'keep'; } }]));
-    m.classList.add('whereask');
+    var c = cmpS(), sp = c.space, rel = sp === 'Marketing' ? 'Campaigns 2027 › ' + c.name : c.name, nf = sp + ' › ' + rel;
+    var opts = [{ v:'__new', t:'New Folder: ' + rel, icon:'plus', keep:true }].concat(spaceFolders(sp).map(function(f){ return { v:f, icon:'folder' }; }));
+    bot('In which folder of ' + esc(sp) + '? Choose one, or I create a new folder for the project, <strong>' + esc(nf) + '</strong>.',
+      acField('Folder', 'Search folders in ' + esc(sp), opts, function(v){
+        c.dest = 'space';
+        if (v === '__new') { c.folder = nf; c.newFolder = true; user('Create a new folder.'); }
+        else { c.folder = sp + ' › ' + v; c.newFolder = false; user('In ' + c.folder + '.'); }
+        think(700, nextStep); }));
   }
   function stepMvpCreate(){
     var c = cmpS(), ids = cmpContentIds(), nc = cmpDraftCount(ids);
