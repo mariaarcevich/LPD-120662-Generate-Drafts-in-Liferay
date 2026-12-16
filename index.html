@@ -2629,7 +2629,6 @@
     if (Chat.wait === 'review' && Chat.ctx === 'cmp' && !cmpS().created) { ideaReviewText(t); return; }
     if (Chat.ctx === 'make' && /mock|design|figma|claude|maquet/i.test(t)) { startGoal('mock', t); return; }
     if (Chat.ctx === 'make' && /brief|campa/i.test(t)) { startGoal('brief', t); return; }
-    if (Chat.wait === 'where' && Chat.ctx === 'cmp') { mvpWhereText(t); return; }
     if (Chat.wait === 'update' && Chat.ctx === 'cmp') { updateText(t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && /update|new material|notes|actualiz|material nuevo|nota/i.test(t)) { startGoal('update', t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && AGENT_SCOPE !== 'briefing' && /content|conte|draft|redact|genera|escrib|write/i.test(t)) { startGoal('content', t); return; }
@@ -4594,7 +4593,7 @@
     'Legal':{ sp:['L','danger'], desc:'Legal notes and terms', kids:{ 'Terms and Conditions':{ n:22, mod:'Mar 1, 2027', kids:{} }, 'Rates 2027':{ n:6, mod:'Jan 5, 2027', kids:{} } } } } };
   var FS = { path:[], sel:null, adding:false };
   function fNode(path){ var n = CMS_FOLDERS; path.forEach(function(p){ n = n.kids[p]; }); return n; }
-  function folderOpen(onPick){ FS = { path:[], sel:null, adding:false, onPick:onPick || null }; folderRender(); openModal('m-folder'); }
+  function folderOpen(onPick, path){ FS = { path:path || [], sel:null, adding:false, onPick:onPick || null }; folderRender(); openModal('m-folder'); }
   function folderRender(){
     var root = !FS.path.length, node = fNode(FS.path), sep = '<svg class="lexicon-icon breadcrumb__sep"><use href="#angle-right"></use></svg>';
     $('#folder-crumb').innerHTML = (root ? '<li aria-current="page">Spaces</li>' : '<li><a href="#" data-f-go="0">Spaces</a>' + sep + '</li>') +
@@ -4749,22 +4748,20 @@
                 bot('OK: I leave ' + (one ? 'it' : 'them') + ' out. ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
     }, 1800);
   }
-  function stepMvpWhere(again){
-    Chat.wait = 'where'; chatHint('Type the space and folder...');
-    bot(again ? again : 'Where do I create them? Write the space and the folder, for example <strong>' + esc(MVP_WHERE) + '</strong>. If the folder doesn\'t exist, I create it.');
-    if (Chat.guided) setTimeout(function(){ var f = $('#chat-input'); if (f && !f.value) f.value = MVP_WHERE; }, 60);
+  /* MVP "where": a space selector when there are several, then a new folder for the project or the folder selector, opened in that space */
+  function stepMvpWhere(){
+    var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids);
+    if (spaces.length === 1) { c.space = spaces[0]; bot('I create them in <strong>' + esc(spaces[0]) + '</strong>, your only space.'); think(700, stepMvpFolder); return; }
+    var m = bot('Where do I create them? Choose the space:', btns(spaces.map(function(sp){
+      return { label:sp, kind:'secondary', ai:false, fn:function(){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); } }; })));
+    m.classList.add('whereask');
   }
-  function mvpWhereText(t){
-    var c = cmpS(); user(t);
-    var parts = t.replace(/^\s*(in|en|into)\s+/i, '').replace(/[.]\s*$/, '').split(/\s*(?:›|>|\/)\s*/).filter(Boolean);
-    var sp = Object.keys(CMS_FOLDERS.kids).filter(function(k){ return parts.length && k.toLowerCase() === parts[0].toLowerCase(); })[0];
-    think(800, function(){
-      if (!sp) { stepMvpWhere('I can\'t find a space called <strong>' + esc(parts[0] || t) + '</strong>. Which space and folder? Your spaces are Marketing, Products and Legal.'); return; }
-      var node = CMS_FOLDERS.kids[sp], exists = true, path = [sp];
-      parts.slice(1).forEach(function(p){ var k = node && Object.keys(node.kids || {}).filter(function(x){ return x.toLowerCase() === p.toLowerCase(); })[0]; if (k) { node = node.kids[k]; path.push(k); } else { node = null; exists = false; path.push(p); } });
-      Chat.wait = null; chatHint(''); c.dest = 'space'; c.space = sp; c.folder = path.length > 1 ? path.join(' › ') : null; c.newFolder = !exists;
-      nextStep();
-    });
+  function stepMvpFolder(){
+    var c = cmpS(), sp = c.space, nf = sp === 'Marketing' ? 'Marketing › Campaigns 2027 › ' + c.name : sp + ' › ' + c.name;
+    var m = bot('In which folder of ' + esc(sp) + '? I can create a new folder for the project, <strong>' + esc(nf) + '</strong>, or you can choose a folder.',
+      btns([{ label:'Create a New Folder', kind:'secondary', ai:false, fn:function(){ c.dest = 'space'; c.folder = nf; c.newFolder = true; user('Create a new folder.'); think(700, nextStep); } },
+            { label:'Choose a Folder', kind:'secondary', ai:false, fn:function(){ folderOpen(function(p){ c.dest = 'space'; c.space = p.split(' › ')[0]; c.folder = p; c.newFolder = !!(fNode(p.split(' › ')).isNew); user('In ' + p + '.'); think(700, nextStep); }, [sp]); return 'keep'; } }]));
+    m.classList.add('whereask');
   }
   function stepMvpCreate(){
     var c = cmpS(), ids = cmpContentIds(), nc = cmpDraftCount(ids);
