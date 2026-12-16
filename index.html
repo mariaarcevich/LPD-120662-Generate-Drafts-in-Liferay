@@ -2688,7 +2688,7 @@
     if (Chat.goal === 'import') rows.push(['Pick the Documents', S.imported], ['Review What AI Creates', S.imported]);
     if (Chat.goal === 'make') rows.push(['Choose How to Create the Content', !!S.mkModeSet], ['Pick the Documents', S.makeRefs.length > 0]);
     if (Chat.goal === 'mock') rows = [['Space for the Pages: ' + S.space, true], ['Brand Voice for the Space', !!S.brand], ['Bring the Designs', S.mocks.length > 0], ['Rebuild the Pages with Fragments', !!S.mkDone]];
-    if (Chat.goal === 'content') { var cc = cmpS(), dn = !!cc.runDone || !cmpLeft(cc.scope).length; rows = [[cc.scope ? 'Task: ' + cmpScopeName(cc.scope) : 'Project with Its Tasks', !!cc.created], ['Choose What AI Creates: Contents or Files', !!cc.what || dn], ['Check the Content Structures', !!cc.structOk || dn], ['Review the Drafts and Their Titles', !!cc.reviewed || dn], ['Choose Where to Create Them', !!cc.dest || dn], ['Create Them as Drafts and Attach Them to Their Subtasks', dn]]; }
+    if (Chat.goal === 'content') { var cc = cmpS(), dn = !!cc.runDone || !cmpLeft(cc.scope).length; rows = [[cc.scope ? 'Task: ' + cmpScopeName(cc.scope) : 'Project with Its Tasks', !!cc.created], ['Choose What AI Creates: Contents or Files', !!cc.what || dn], ['Look for Contents and Files You Already Have', !!cc.searched || dn], ['Check the Content Structures', !!cc.structOk || dn], ['Review the Drafts and Their Titles', !!cc.reviewed || dn], ['Choose Where to Create Them', !!cc.dest || dn], ['Create Them as Drafts and Attach Them to Their Subtasks', dn]]; }
     if (Chat.goal === 'idea') rows = [['Share the Campaign Documents', cmpS().file], ['Review the Proposal', cmpS().created], ['Create the Project', cmpS().created]];
     if (Chat.goal === 'brief') rows.push(['Read the Campaign Brief', S.makeRefs.indexOf('d3') > -1], ['Plan the Campaign and Draft the Site', !!S.mkDone]);
     var list = '<ul class="list list--flush">' + rows.map(function(r, i){
@@ -2704,7 +2704,7 @@
       bot(S.space + ' follows Banco Sol Brand Voice from now on: the writing assistant, translations and every import. Bringing documents from Google Drive is done from the space in Liferay CMS.');
       setQuick([]); return;
     }
-    if (Chat.goal === 'content') { if (!cmpS().created) { Chat.goal = 'idea'; return nextStep(); } var cn = cmpS(); if (!cn.runDone && !cmpLeft(cn.scope).length) { bot((cn.scope && !Array.isArray(cn.scope) ? 'Everything this task needs' : 'Everything these tasks need') + ' that I can create is already drafted and attached to its subtask. Open any draft from the Deliverable column.'); return; } if (!cn.what) return stepContent(); if (cmpContentIds().length && !cn.structOk) return stepStructures(); if (!cn.reviewed) return stepReview(); if (!cn.dest) return stepWhere(); if (cn.dest === 'drive' && !S.gLinked) return stepGoogleLink(); if (!cn.canOk) return stepCan(); return stepCreate(); }
+    if (Chat.goal === 'content') { if (!cmpS().created) { Chat.goal = 'idea'; return nextStep(); } var cn = cmpS(); if (!cn.runDone && !cmpLeft(cn.scope).length) { bot((cn.scope && !Array.isArray(cn.scope) ? 'Everything this task needs' : 'Everything these tasks need') + ' that I can create is already drafted and attached to its subtask. Open any draft from the Deliverable column.'); return; } if (!cn.what) return stepContent(); if (!cn.searched) return stepExisting(); if (cmpContentIds().length && !cn.structOk) return stepStructures(); if (!cn.reviewed) return stepReview(); if (!cn.dest) return stepWhere(); if (cn.dest === 'drive' && !S.gLinked) return stepGoogleLink(); if (!cn.canOk) return stepCan(); return stepCreate(); }
     if (Chat.goal === 'update') return stepUpdate();
     if (Chat.goal === 'idea') { var c = cmpS(); if (!c.file) return stepIdeaFile(); if (!c.created) return stepIdeaPlan(); bot('The project <a href="#" data-cmp-open="tasks">' + esc(c.name) + '</a> already exists.' + (cmpLeft(null).length ? ' Do you want me to keep completing its tasks?' : ''), cmpLeft(null).length ? cmpAskContinue() : ''); cmpNextQuick(); return; }
     if (Chat.goal === 'mock') { if (!S.brand && !Chat.skipBrand) return stepBrandUpload(); return S.mocks.length ? stepMocksDone() : stepMocks(); }
@@ -3654,6 +3654,7 @@
       // Assets tab: the project's own assets, then the assets of its tasks, with where each one is attached
       var arows = [], drafted = c.drafted || {};
       c.proj.forEach(function(t){ [t].concat(t.kids || []).forEach(function(k){
+        if (c.linked && c.linked[k.id]) { var ex = c.linked[k.id]; arows.push(exRow(ex, '<td><a href="#" data-cmp-task="' + k.id + '">' + esc(k.t) + '</a></td>')); return; }
         var x = CONTENT[k.id]; if (!(x && x.d && drafted[k.id])) return;
         cmpItems([k.id]).forEach(function(it){ var ri = it.i, r = x.d[Math.min(ri, x.d.length - 1)]; if (cmpGone(k.id, ri)) return; arows.push('<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + k.id + '"' : 'data-cmp-edit="' + k.id + ':' + ri + '"') + '>' + esc(cmpTitle(k.id, ri)) + '</a></span></td><td><a href="#" data-cmp-task="' + k.id + '">' + esc(k.t) + '</a></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(k.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'); });
       }); });
@@ -3706,13 +3707,14 @@
       '<dt>Deliverable</dt><dd>' + (cmpDlv(t) ? cmpDlv(t).split(', ').map(function(n){ return label(n, 'info'); }).join('') : '<span class="muted">—</span>') + '</dd>';
     // Assets: what is attached to this task (AI drafts land on their subtask)
     var rows = [], total = 0;
+    if (c.linked && c.linked[t.id]) { total = c.linked[t.id].n; rows = [exRow(c.linked[t.id], '')]; }
     if (x && x.d && c.drafted[t.id]) {
       total = x.img ? (x.fn || x.d.length) : x.d.length + (x.extra || 0);
       rows = x.d.map(function(r, ri){ return '<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + t.id + '"' : 'data-cmp-edit="' + t.id + ':' + ri + '"') + '>' + esc(r[0]) + '</a></span></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(t.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'; });
       if (total > x.d.length) rows.push('<tr><td colspan="5"><a href="#" data-cmp-draft="' + t.id + '">And ' + (total - x.d.length) + ' more</a></td></tr>');
     }
     $('#cmp-t-assets-title').textContent = 'Assets (' + total + ')';
-    var canAI = x && x.d && !c.drafted[t.id];
+    var canAI = x && x.d && !cmpDone(t.id);
     $('#cmp-t-assets').innerHTML = rows.length
       ? '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 40%;">Title</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
       : '<div class="card cmp-side"><div class="cmp-side__body row row--between"><span class="muted">' + (canAI ? 'No assets yet. AI can create the ' + esc(t.needs.join(', ')) + ' for this ' + (par ? 'subtask' : 'task') + ', as a draft attached here.' : 'No assets yet.') + '</span>' +
@@ -4118,9 +4120,10 @@
     if (e.target.closest('[data-cmp-sel-every]')) { c.sel = {}; cmpAllIds().forEach(function(id){ c.sel[id] = true; }); renderCmp(); }
     if (e.target.closest('[data-cmp-complete-sel]')) { var ids = cmpSelIds(); c.sel = {}; renderCmp(); cmpComplete(ids); }
   });
-  function cmpLeft(scope){ if (AGENT_SCOPE === 'briefing') return []; var c = cmpS(); return cmpContentItems(scope || null).filter(function(i){ return i.x.d && !c.drafted[i.t.id]; }); }
+  function cmpDone(id){ var c = cmpS(); return !!(c.drafted[id] || (c.linked && c.linked[id])); }
+  function cmpLeft(scope){ if (AGENT_SCOPE === 'briefing') return []; var c = cmpS(); return cmpContentItems(scope || null).filter(function(i){ return i.x.d && !cmpDone(i.t.id); }); }
   function cmpComplete(scope, said){
-    var c = cmpS(); c.scope = scope || null; c.pick = null; c.what = null; c.structOk = false; c.dest = null; c.space = null; c.folder = null; c.newFolder = false; c.runDone = false; c.canOk = false; c.scriptsNow = false; c.scripted = c.scripted || {}; c.reviewed = false; c.skip = {};
+    var c = cmpS(); c.scope = scope || null; c.pick = null; c.what = null; c.structOk = false; c.dest = null; c.space = null; c.folder = null; c.newFolder = false; c.runDone = false; c.canOk = false; c.scriptsNow = false; c.scripted = c.scripted || {}; c.reviewed = false; c.skip = {}; c.searched = false; c.linkedNow = [];
     if (Array.isArray(scope) && scope.length === 1) scope = c.scope = scope[0];
     var t = scope && !Array.isArray(scope) ? cmpFind(scope, c.proj) : null;
     said = said || (t ? 'Complete the ' + (cmpParent(t.id, c.proj) ? 'subtask ' : 'task ') + t.t + '.' : scope ? 'Complete the ' + scope.length + ' selected tasks.' : GOALS.content.say);
@@ -4138,10 +4141,11 @@
   function cmpGone(id, i){ var g = cmpS().gone; return !!(g && g[id + ':' + i]); }
   function cmpDocNames(){ var d = cmpS().docs || []; return d.length ? ' (' + d.map(function(x){ return esc(x[0]); }).join(', ') + ')' : ''; }
   function cmpCtx(){ var n = (cmpS().docs || []).length; return 'the project\'s description and goals, the description and brief of its task' + (n ? ', the project\'s ' + goA('project:details', n + (n === 1 ? ' attachment' : ' attachments')) : '') + ' and its audience, young travelers aged 25 to 35'; }
-  function cmpPicked(){ var c = cmpS(); if (!c.pick) { c.pick = {}; cmpContentItems().forEach(function(i){ if (i.x.d && !c.drafted[i.t.id]) c.pick[i.t.id] = true; }); } return Object.keys(c.pick).filter(function(id){ return c.pick[id]; }); }
+  function cmpPicked(){ var c = cmpS(); if (!c.pick) { c.pick = {}; cmpContentItems().forEach(function(i){ if (i.x.d && !cmpDone(i.t.id)) c.pick[i.t.id] = true; }); } return Object.keys(c.pick).filter(function(id){ return c.pick[id]; }); }
   function cmpNeeds(t, mode){
     if (!t.needs.length) return TASK_DLV[t.id] ? '<span class="row">' + label(TASK_DLV[t.id], 'secondary') + '</span>' : '<span class="muted">—</span>';
     var c = cmpS(), x = CONTENT[t.id];
+    if (mode === 'project' && c.linked && c.linked[t.id]) { var ex = c.linked[t.id]; return '<span class="row"><a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a>' + label('Existing', 'secondary') + '</span>'; }
     if (mode === 'project' && c.drafted[t.id]) return '<span class="row">' + (c.dest === 'drive' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-draft="' + t.id + '">' + t.needs.join(', ') + '</a>' + (c.scripted && c.scripted[t.id] && t.id === 's43' ? '<a href="#" class="table__title" data-cmp-script="s43">Reel Storyboards</a>' : '') + label('Draft', 'secondary') + '</span>';
     if (mode === 'project' && x && x.k === 'later') return '<span class="row">' + label(t.needs[0], 'secondary') + '<span class="muted">After Launch</span></span>';
     if (mode === 'project' && t.id === 's23' && c.scripted && c.scripted.s23) return '<span class="row">' + (c.dest === 'drive' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-script="s23">Page Script</a>' + label('Draft', 'secondary') + '<button class="btn btn--link btn--sm" type="button" data-toast-site>Open Site Generator</button></span>';
@@ -4149,7 +4153,7 @@
     return '<span class="row">' + t.needs.map(function(n){ return label(n, 'secondary'); }).join('') + '</span>';
   }
   function renderContentList(){
-    var c = cmpS(), picked = cmpPicked(), items = cmpContentItems().filter(function(i){ return i.x.d && !c.drafted[i.t.id]; });
+    var c = cmpS(), picked = cmpPicked(), items = cmpContentItems().filter(function(i){ return i.x.d && !cmpDone(i.t.id); });
     var groups = [['contents','Contents'], ['files','Files']];
     $('#content-list').innerHTML = groups.map(function(g){
       var rows = items.filter(function(i){ return g[0] === 'files' ? i.x.img : !i.x.img; }); if (!rows.length) return '';
@@ -4328,7 +4332,7 @@
     return l;
   }
   function stepContent(){
-    var c = cmpS(), items = cmpContentItems().filter(function(i){ return !c.drafted[i.t.id]; }), by = function(f){ return items.filter(f); };
+    var c = cmpS(), items = cmpContentItems().filter(function(i){ return !cmpDone(i.t.id); }), by = function(f){ return items.filter(f); };
     var conts = by(function(i){ return i.x.d && !i.x.img; }), files = by(function(i){ return i.x.d && i.x.img; });
     var sum = function(l){ return l.reduce(function(a, i){ return a + (i.x.fn || i.x.d.length + (i.x.extra || 0)); }, 0); };
     var rows = [['document-text', sum(conts) + (sum(conts) === 1 ? ' content' : ' contents'), conts.map(function(i){ return i.t.needs.join(', '); }).join(' · '), conts.length],
@@ -4361,9 +4365,47 @@
         btns([{ label:'Approve and Create ' + (news.length === 1 ? 'It' : 'Them'), fn:function(){ user(news.length === 1 ? 'Approved. Create it.' : 'Approved. Create them.'); think(1200, function(){
                 c.structOk = true; c.newStructs = news.map(function(x){ return x.n; }); c.made = c.made || {}; news.forEach(function(x){ c.made[x.n] = true; });
                 bot('Created ' + c.newStructs.map(function(x){ return goA(opens('Opens ' + x + ' in Content Structures.'), esc(x)); }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' in Content Structures.'); think(800, nextStep); }); } },
-              { label:'Use Basic Content Instead', kind:'secondary', fn:function(){ user('Use Basic Content instead.'); think(900, function(){
-                c.structOk = true; c.newStructs = []; c.basic = c.basic || {}; news.forEach(function(x){ c.basic[x.n] = true; });
-                bot('OK: those contents will be Basic Content, with the text in a single field.'); think(800, nextStep); }); } }]));
+              { label:'Don\'t Create ' + (news.length === 1 ? 'It' : 'Them'), kind:'secondary', ai:false, fn:function(){ user(news.length === 1 ? 'Don\'t create it.' : 'Don\'t create them.'); think(900, function(){ structDeclined(news); }); } }]));
+    }, 1800);
+  }
+  /* The person declined the new structures: ask what to do with the contents that don't fit, instead of deciding for them */
+  function structDeclined(news){
+    var c = cmpS(), left = cmpContentIds().filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }), one = left.length === 1;
+    var list = '<ul class="list list--flush">' + left.map(function(id){ var t = cmpFind(id, c.proj);
+      return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.needs.join(', ')) + '</span><span class="list__subtitle">' + esc(t.t) + ' · needs ' + esc(CMP_STRUCT[id].n) + '</span></div></li>'; }).join('') + '</ul>';
+    bot('OK: I don\'t create ' + (news.length === 1 ? 'that structure' : 'those structures') + '. What do I do with the ' + (one ? 'content that doesn\'t' : left.length + ' contents that don\'t') + ' fit any? I can create ' + (one ? 'it' : 'them') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out, so ' + (one ? 'its subtask stays' : 'their subtasks stay') + ' without a draft.', list +
+      btns([{ label:'Use Basic Content', ai:true, fn:function(){ user('Use Basic Content.'); think(900, function(){
+              c.structOk = true; c.newStructs = []; c.basic = c.basic || {}; news.forEach(function(x){ c.basic[x.n] = true; });
+              bot('OK: ' + (one ? 'it will be' : 'those contents will be') + ' Basic Content, with the text in a single field.'); think(800, nextStep); }); } },
+            { label:'Leave ' + (one ? 'It' : 'Them') + ' Out', kind:'secondary', ai:false, fn:function(){ user(one ? 'Leave it out.' : 'Leave them out.'); think(900, function(){
+              c.structOk = true; c.newStructs = []; left.forEach(function(id){ c.pick[id] = false; });
+              var subs = left.map(function(id){ return '<strong>' + esc(cmpFind(id, c.proj).t) + '</strong>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1');
+              if (!cmpPicked().length) { c.runDone = true; bot('OK: I leave ' + (one ? 'it' : 'them') + ' out, so there is nothing left to create. ' + subs + (one ? ' stays' : ' stay') + ' without a draft: you can complete ' + (one ? 'it' : 'them') + ' later.'); return; }
+              bot('OK: I leave ' + (one ? 'it' : 'them') + ' out. ' + subs + (one ? ' stays' : ' stay') + ' without a draft: you can complete ' + (one ? 'it' : 'them') + ' later.'); think(800, nextStep); }); } }]));
+  }
+  /* Contents and files already in Liferay that fit a subtask: the agent offers to link them instead of creating new ones (like the content gap analysis) */
+  var EXISTING = {
+    s25:{ t:'Aviso Legal — Milhas e Seguro Viagem', type:'Legal Note', where:'Legal › Legal Notes', by:'Juliana Costa', n:1, why:'Covers the double-miles terms and the travel insurance. Legal approved it 2 weeks ago' },
+    s43:{ t:'Verão 2026 — Carousel', type:'6 Images', where:'Marketing › Files › Campaigns 2026', by:'Bruno Alves', n:6, img:true, why:'Made for the same audience in the Verão 2026 campaign, in the brand palette' }
+  };
+  function exRow(ex, attached){ return '<tr><td><span class="cell-inline">' + icon(ex.img ? 'picture' : 'document-text', 'muted') + '<a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a></span></td>' + attached + '<td>' + person(ex.by) + '</td><td>' + esc(ex.type) + '</td><td>' + label('Approved', 'success') + '</td>' + KEBAB + '</tr>'; }
+  function stepExisting(){
+    var c = cmpS(), m = working('Looking in Liferay for contents and files that already fit these subtasks...'), sid = Chat.sid;
+    setTimeout(function(){
+      m.remove(); if (sid !== Chat.sid) return;
+      var picked = cmpPicked(), found = picked.filter(function(id){ return EXISTING[id]; }), rest = picked.length - found.length;
+      if (!found.length) { c.searched = true; bot('I looked in Liferay: nothing there fits these subtasks yet, so I create everything new.'); think(800, nextStep); return; }
+      var nc = found.filter(function(id){ return !EXISTING[id].img; }).length, nf = found.filter(function(id){ return EXISTING[id].img; }).reduce(function(a, id){ return a + EXISTING[id].n; }, 0);
+      var rows = found.map(function(id){ var ex = EXISTING[id]; return { id:id, on:true, t:esc(ex.t), sub:esc(ex.type) + ' · ' + esc(ex.where) + ' · for ' + esc(cmpFind(id, c.proj).t) + '. ' + esc(ex.why) + '.' }; });
+      bot('I looked in Liferay for contents and files that already fit these subtasks, by their topic, audience and structure. I found ' + cmpWhat(nc, nf) + ' you can reuse: I link ' + (found.length === 1 ? 'it' : 'them') + ' to ' + (found.length === 1 ? 'its subtask' : 'their subtasks') + ' instead of creating new ones. ' + (rest ? 'Nothing fits the other ' + rest + (rest === 1 ? ' subtask' : ' subtasks') + ', so I create ' + (rest === 1 ? 'that one' : 'those') + '.' : ''), checks('ex', rows) +
+        btns([{ label:found.length === 1 ? 'Use It' : 'Use the Selected Ones', ai:true, fn:function(mm){ var ids = checked(mm, 'ex'); if (!ids.length) return false; user(ids.length === found.length ? (found.length === 1 ? 'Use it.' : 'Use them.') : 'Use the selected ones.'); think(1000, function(){
+                c.linked = c.linked || {}; c.linkedNow = ids; ids.forEach(function(id){ c.linked[id] = EXISTING[id]; c.pick[id] = false; }); c.searched = true; renderCmp();
+                var done = ids.map(function(id){ var ex = EXISTING[id]; return goA(opens('Opens ' + ex.t + ' in ' + ex.where + '.'), esc(ex.t)) + ' to ' + goA('task:' + id, esc(cmpFind(id, c.proj).t)); }).join(' and ');
+                var left = cmpPicked().length;
+                if (!left) c.runDone = true;
+                bot('Linked ' + done + '. ' + (ids.length === 1 ? 'It stays' : 'They stay') + ' as ' + (ids.length === 1 ? 'it is' : 'they are') + ': nothing is copied or changed, and the project\'s ' + goA('project:assets', 'Assets') + ' lists ' + (ids.length === 1 ? 'it' : 'them') + ' too. ' + (left ? 'Now I create what\'s missing.' : 'There is nothing left to create.'));
+                if (left) think(800, nextStep); }); } },
+              { label:'Create Everything New', kind:'secondary', ai:false, fn:function(){ user('Create everything new.'); c.searched = true; think(800, nextStep); } }]));
     }, 1800);
   }
   function cmpWhat(nc, nf){ return [nc ? nc + (nc === 1 ? ' content' : ' contents') : '', nf ? nf + (nf === 1 ? ' file' : ' files') : ''].filter(Boolean).join(' and '); }
@@ -4562,7 +4604,7 @@
     var made = ids.map(function(id){ var t = cmpFind(id, c.proj), x = CONTENT[id], n = x.img ? cmpFileCount([id]) : cmpDraftCount([id]); return [x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'web-content', t.t, n + (x.img ? (n === 1 ? ' file' : ' files') : n === 1 ? ' draft' : ' drafts') + (cmpSkipN(id) ? '' : ' · ' + esc(t.needs.join(', '))), 'task:' + id]; });
     bot('Done: I created ' + cmpDraftCount(ci) + (cmpDraftCount(ci) === 1 ? ' content' : ' contents') + (fi.length ? ' and ' + cmpFileCount(fi) + ' files' : '') + ' as draft' + (cmpDraftCount(ci) + cmpFileCount(fi) === 1 ? '' : 's') + ' in ' + where + (ids.length === 1 ? ', and attached it to its subtask, which is now In Progress.' : ', and attached each one to its subtask, which is now In Progress.') +
       (!c.assigned ? ' ' + (ids.length === 1 ? 'It doesn\'t' : 'They don\'t') + ' need an owner: ' + (ids.length === 1 ? 'it is' : 'they are') + ' ready for you to review, and nothing is published until it is approved.'
-        : ids.length === 1 ? ' I asked ' + (Object.keys(people)[0] || 'its owner') + ' to review it; nothing is published until they approve.' : ' I asked ' + Object.keys(people).length + (Object.keys(people).length === 1 ? ' owner' : ' owners') + ' to review them; nothing is published until they approve.') + ' Each draft is linked to its subtask and to the project: you find them all in the project\'s ' + goA('project:assets', 'Assets') + '. Open each subtask to see its drafts:' + (c.ranScripts && c.ranScripts.length ? ' I also wrote ' + c.ranScripts.map(function(id){ return goA('script:' + id, id === 's23' ? 'the page script for the landing page' : 'the storyboards for the reels'); }).join(' and ') + ', as ' + (c.dest === 'drive' ? 'Google Docs' : 'Basic Content') + '.' : ''), madeList(made));
+        : ids.length === 1 ? ' I asked ' + (Object.keys(people)[0] || 'its owner') + ' to review it; nothing is published until they approve.' : ' I asked ' + Object.keys(people).length + (Object.keys(people).length === 1 ? ' owner' : ' owners') + ' to review them; nothing is published until they approve.') + ' Each draft is linked to its subtask and to the project: you find them all in the project\'s ' + goA('project:assets', 'Assets') + (c.linkedNow && c.linkedNow.length ? ', with the ' + (c.linkedNow.length === 1 ? 'one' : c.linkedNow.length) + ' you already had that I linked' : '') + '. Open each subtask to see its drafts:' + (c.ranScripts && c.ranScripts.length ? ' I also wrote ' + c.ranScripts.map(function(id){ return goA('script:' + id, id === 's23' ? 'the page script for the landing page' : 'the storyboards for the reels'); }).join(' and ') + ', as ' + (c.dest === 'drive' ? 'Google Docs' : 'Basic Content') + '.' : ''), madeList(made));
     cmpNextQuick();
   }
 
