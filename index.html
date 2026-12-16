@@ -1990,7 +1990,8 @@
   /* Links to what the chat created: data-go="contents|aihub|pages|project|task:<id>|toast:<text>" */
   function goA(where, text){ return '<a href="#" data-go="' + esc(where) + '">' + text + '</a>'; }
   function opens(text){ return 'toast:' + text; }
-  function madeList(rows){ return '<ul class="list list--flush">' + rows.map(function(r){ return '<li class="list__row">' + (r[0] ? '<span class="list__sticker">' + icon(r[0], 'muted') + '</span>' : '') + '<div class="list__content"><span class="list-text list-text--strong">' + goA(r[3], esc(r[1])) + '</span>' + (r[2] ? '<span class="list__subtitle">' + r[2] + '</span>' : '') + '</div></li>'; }).join('') + '</ul>'; }
+  /* What the agent created: a bordered list (Clay list group), white rows, no header: icon + link (+ what it holds). */
+  function madeList(rows){ return '<ul class="list">' + rows.map(function(r){ return '<li class="list__row">' + (r[0] ? '<span class="list__sticker">' + icon(r[0], 'muted') + '</span>' : '') + '<div class="list__content"><span class="list-text list-text--strong">' + goA(r[3], esc(r[1])) + '</span>' + (r[2] ? '<span class="list__subtitle">' + r[2] + '</span>' : '') + '</div></li>'; }).join('') + '</ul>'; }
   document.addEventListener('click', function(e){
     var g = e.target.closest('[data-go]'); if (!g) return; e.preventDefault();
     var v = g.getAttribute('data-go'), k = v.split(':')[0], a = v.slice(k.length + 1);
@@ -3829,7 +3830,7 @@
     think(1100, function(){
       c.docs = (c.docs || IDEA_SOURCES.slice()); c.docs.push(['Leads from the Airport Stands.xlsx', 'document-table', 'Spreadsheet · from ' + IDEA_UNCLEAR[0]]); renderCmp();
       bot('Got it. I attached it to the project as <strong>Leads from the Airport Stands.xlsx</strong>, so the next steps can use it. It doesn\u2019t change any task.',
-        madeList([['archive', c.name, 'Details: ' + c.docs.length + ' attachments', 'project:details']]));
+        madeList([['archive', 'Project: ' + c.name, 'Details: ' + c.docs.length + ' attachments', 'project:details']]));
     });
   }
   function stepIdeaPlan(){
@@ -4036,10 +4037,10 @@
     var c = cmpS(), n = cmpCount(c.proj, true);
     ideaLock();
     var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project' : 'The ' + nd + ' documents are attached to the project';
-    var made = madeList([['archive', c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
+    var made = madeList([['archive', 'Project: ' + c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
     if (MVP) {
       bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks. It is first in the Projects list; open it from here:',
-        madeList([['archive', c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]));
+        madeList([['archive', 'Project: ' + c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]));
       setQuick([]);
       return;
     }
