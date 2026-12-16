@@ -1901,7 +1901,7 @@
   };
   function P(){ return PERSONAS[S.persona] || PERSONAS.ana; }
   function applyPersona(){ $$('[data-persona-avatar]').forEach(function(a){ a.textContent = P().ini; a.setAttribute('aria-label', P().name); }); }
-  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks' };
+  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks', g20:'Paula · Complete a Task Without a Structure' };
   function setFlow(step){
     if (typeof step === 'number' && Chat.guided) return;
     $('#flow-text').textContent = typeof step === 'string' ? 'Guided · ' + GUIDED[step] : 'Flow Step ' + step + ' of 8';
@@ -2002,6 +2002,7 @@
     else if (k === 'task') { var c2 = cmpS(); c2.view = 'task'; c2.task = a; showView('cmp'); }
     else if (k === 'toast') { closeMenus(); toast(a, 'info'); }
     else if (k === 'script') cmpOpenScript(a);
+    else if (k === 'draft') { var dp = a.split(':'); cmpEditDraft(dp[0], +dp[1]); }
     else if (k === 'bredit') brEdit(+a);
   });
   function showView(v){ S.view = v; $('#view-contents').hidden = v !== 'contents'; $('#view-editor').hidden = v !== 'editor'; $('#view-aihub').hidden = v !== 'aihub'; $('#view-make').hidden = v !== 'make'; $('#view-cmp').hidden = v !== 'cmp'; if (v === 'cmp') renderCmp(); if (v === 'aihub') renderAihub(); if (v === 'make') renderMake(); }
@@ -2548,13 +2549,14 @@
       return '<button class="' + cls + '" type="button" data-chat="' + reg(b.fn) + '">' + (b.icon ? icon(b.icon) : '') + b.label + '</button>';
     }).join('') + '</div>';
   }
-  /* A date field in a chat message, for when the agent asks for a date: the person picks it instead of typing it. */
+  /* A date field in a chat message, for when the agent asks for a date: a plain date picker; picking a date answers. */
   function dateField(lbl, fn){
     var id = 'df' + (++Chat.n);
-    return '<div class="input"><label class="input__label" for="' + id + '">' + lbl + '</label><div class="input-group input-group--sm"><input class="input__field" type="date" id="' + id + '" min="2027-01-01"><button class="btn btn--primary btn--sm" type="button" data-chat="' + reg(function(){
-      var f = document.getElementById(id), v = f && f.value; if (!v) { if (f) f.focus(); return false; }
-      fn(new Date(v + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }));
-    }) + '">Use This Date</button></div></div>';
+    (window.__df = window.__df || {})[id] = function(f){
+      if (!f.value) return; f.disabled = true;
+      fn(new Date(f.value + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }));
+    };
+    return '<div class="input input--sm"><label class="input__label" for="' + id + '">' + lbl + '</label><input class="input__field" type="date" id="' + id + '" min="2027-01-01" onchange="window.__df[this.id](this)"></div>';
   }
   function checks(name, rows){
     return '<ul class="list list--flush">' + rows.map(function(r){
@@ -2627,6 +2629,7 @@
     if (Chat.wait === 'review' && Chat.ctx === 'cmp' && !cmpS().created) { ideaReviewText(t); return; }
     if (Chat.ctx === 'make' && /mock|design|figma|claude|maquet/i.test(t)) { startGoal('mock', t); return; }
     if (Chat.ctx === 'make' && /brief|campa/i.test(t)) { startGoal('brief', t); return; }
+    if (Chat.wait === 'where' && Chat.ctx === 'cmp') { mvpWhereText(t); return; }
     if (Chat.wait === 'update' && Chat.ctx === 'cmp') { updateText(t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && /update|new material|notes|actualiz|material nuevo|nota/i.test(t)) { startGoal('update', t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && AGENT_SCOPE !== 'briefing' && /content|conte|draft|redact|genera|escrib|write/i.test(t)) { startGoal('content', t); return; }
@@ -2708,7 +2711,7 @@
       bot(S.space + ' follows Banco Sol Brand Voice from now on: the writing assistant, translations and every import. Bringing documents from Google Drive is done from the space in Liferay CMS.');
       setQuick([]); return;
     }
-    if (Chat.goal === 'content') { if (!cmpS().created) { Chat.goal = 'idea'; return nextStep(); } var cn = cmpS(); if (!cn.runDone && !cmpLeft(cn.scope).length) { bot((cn.scope && !Array.isArray(cn.scope) ? 'Everything this task needs' : 'Everything these tasks need') + ' that I can create is already drafted and attached to its subtask. Open any draft from the Deliverable column.'); return; } if (!cn.what) return stepContent(); if (!cn.searched) return stepExisting(); if (cmpContentIds().length && !cn.structOk) return stepStructures(); if (!cn.dest) return stepWhere(); if (cn.dest === 'drive' && !S.gLinked) return stepGoogleLink(); if (!cn.canOk) { cn.canOk = true; cn.scriptsNow = true; } return stepCreate(); }
+    if (Chat.goal === 'content') { if (!cmpS().created) { Chat.goal = 'idea'; return nextStep(); } var cn = cmpS(); if (!cn.runDone && !cmpLeft(cn.scope).length) { bot((cn.scope && !Array.isArray(cn.scope) ? 'Everything this task needs' : 'Everything these tasks need') + ' that I can create is already drafted and attached to its subtask. Open any draft from the Deliverable column.'); return; } if (MVP) return cmpMvpNext(); if (!cn.what) return stepContent(); if (!cn.searched) return stepExisting(); if (cmpContentIds().length && !cn.structOk) return stepStructures(); if (!cn.dest) return stepWhere(); if (cn.dest === 'drive' && !S.gLinked) return stepGoogleLink(); if (!cn.canOk) { cn.canOk = true; cn.scriptsNow = true; } return stepCreate(); }
     if (Chat.goal === 'update') return stepUpdate();
     if (Chat.goal === 'idea') { var c = cmpS(); if (!c.file) return stepIdeaFile(); if (!c.created) return stepIdeaPlan(); bot('The project <a href="#" data-cmp-open="tasks">' + esc(c.name) + '</a> already exists.' + (cmpLeft(null).length ? ' Do you want me to keep completing its tasks?' : ''), cmpLeft(null).length ? cmpAskContinue() : ''); cmpNextQuick(); return; }
     if (Chat.goal === 'mock') { if (!S.brand && !Chat.skipBrand) return stepBrandUpload(); return S.mocks.length ? stepMocksDone() : stepMocks(); }
@@ -3617,7 +3620,7 @@
         '<svg class="lexicon-icon table__icon" role="img" aria-label="' + type + '"><title>' + type + '</title><use href="#' + (lvl === 1 ? 'check-square' : 'indent-more') + '"></use></svg>' +
         (mode === 'project' ? '<a href="#" class="table__title" data-cmp-task="' + t.id + '">' + esc(t.t) + '</a>' : '<span class="' + (lvl === 1 ? 'list-text--strong' : '') + '">' + esc(t.t) + '</span>') + '</div></td>' +
       '<td class="nowrap">' + who + '</td><td class="nowrap">' + esc(c.name) + '</td><td class="nowrap">' + t.due + '</td>' +
-      '<td>' + (c.drafted[t.id] ? label('In Progress', 'info') : label('Not Started', 'secondary')) + '</td>' +
+      '<td>' + (c.drafted[t.id] && !MVP ? label('In Progress', 'info') : label('Not Started', 'secondary')) + '</td>' +
       '<td>' + needs + '</td>' + actions + '</tr>';
   }
   function cmpRows(list, mode){
@@ -3638,7 +3641,7 @@
     $('#cmp-list-sum').textContent = 'Showing 1 to ' + rows.length + ' of ' + rows.length + ' entries.';
     if (c.view === 'project') {
       $('#cmp-proj-name').textContent = c.name;
-      var dn = Object.keys(c.drafted).length, ci = cmpContentItems().filter(function(i){ return i.x.d; });
+      var dn = MVP ? 0 : Object.keys(c.drafted).length, ci = cmpContentItems().filter(function(i){ return i.x.d; });
       $('#cmp-content-banner').hidden = true; // removed for now (was: shown after owners are assigned)
       $('#cmp-content-text').innerHTML = '<strong>AI Can Draft the Content</strong>' + ci.length + ' subtasks need content AI can draft from the idea: the brief, landing copy, emails, posts, ads, images and the segment. Each draft is attached to its subtask for the owner to review.';
       $('#cmp-draft-gen').hidden = !c.drafting;
@@ -3680,7 +3683,7 @@
     t6:'Go-live of the campaign on Jul 1 and the results report two weeks later.',
     t7:'Stands at 2 airports during the July holidays, with a flyer and a briefing for the event staff.'
   };
-  function cmpTaskState(t){ var c = cmpS(); var on = c.drafted[t.id] || t.kids.some(function(k){ return c.drafted[k.id]; }); return on ? ['In Progress', 'info'] : ['Not Started', 'secondary']; }
+  function cmpTaskState(t){ var c = cmpS(); var on = !MVP && (c.drafted[t.id] || t.kids.some(function(k){ return c.drafted[k.id]; })); return on ? ['In Progress', 'info'] : ['Not Started', 'secondary']; }
   function cmpAssetType(id, r){
     var c = cmpS(), x = CONTENT[id], st = CMP_STRUCT[id], basic = st && c.basic && c.basic[st.n];
     if (x.img) return 'Image';
@@ -4058,7 +4061,7 @@
   }
   function cmpNextQuick(){
     var c = cmpS(), q = [];
-    if (cmpLeft(null).length) q.push({ label:GOALS.content.q, fn:function(){ cmpComplete(null); } });
+    if (cmpLeft(null).length && !MVP) q.push({ label:GOALS.content.q, fn:function(){ cmpComplete(null); } });
     if (!c.assigned) q.push({ label:cmpAnyDrafted() ? 'Assign the Rest of the Work' : 'Assign the Work', fn:ideaToAssign });
     if (AGENT_SCOPE !== 'liferay') q.push({ label:GOALS.update.q, fn:function(){ startGoal('update'); } });
     setQuick(q);
@@ -4163,7 +4166,7 @@
   function cmpSelSync(){
     var n = cmpSelIds().length, all = cmpAllIds().length, on = n > 0;
     $('#cmp-mt').classList.toggle('management-toolbar--active', on);
-    $$('#cmp-mt [data-sel-on]').forEach(function(x){ x.hidden = !on; });
+    $$('#cmp-mt [data-sel-on]').forEach(function(x){ x.hidden = !on || (MVP && x.hasAttribute('data-cmp-complete-sel')); });
     $$('#cmp-mt [data-sel-off]').forEach(function(x){ x.hidden = on; });
     $('#cmp-sel-count').textContent = n + ' of ' + all + ' items selected';
     $('#cmp-sel-all').classList.toggle('is-indeterminate', on && n < all);
@@ -4200,7 +4203,7 @@
     for (var i = 0, n = x.d.length + (x.xt ? x.xt.length : 0); i < n; i++) l.push({ id:id, i:i, k:id + ':' + i, t:cmpTitle(id, i), st:x.img ? 'Image' : draftStruct(id, x.d[Math.min(i, x.d.length - 1)]) }); }); return l; }
   function cmpGone(id, i){ var g = cmpS().gone; return !!(g && g[id + ':' + i]); }
   function cmpDocNames(){ var d = cmpS().docs || []; return d.length ? ' (' + d.map(function(x){ return esc(x[0]); }).join(', ') + ')' : ''; }
-  function cmpCtx(){ var n = (cmpS().docs || []).length; return 'the project\'s description and goals, the description and brief of its task' + (n ? ', the project\'s ' + goA('project:details', n + (n === 1 ? ' attachment' : ' attachments')) : '') + ' and its audience, young travelers aged 25 to 35'; }
+  function cmpCtx(){ if (MVP) return 'the project\'s description and goals and the description and brief of its task'; var n = (cmpS().docs || []).length; return 'the project\'s description and goals, the description and brief of its task' + (n ? ', the project\'s ' + goA('project:details', n + (n === 1 ? ' attachment' : ' attachments')) : '') + ' and its audience, young travelers aged 25 to 35'; }
   function cmpPicked(){ var c = cmpS(); if (!c.pick) { c.pick = {}; cmpContentItems().forEach(function(i){ if (i.x.d && !cmpDone(i.t.id)) c.pick[i.t.id] = true; }); } return Object.keys(c.pick).filter(function(id){ return c.pick[id]; }); }
   function cmpNeeds(t, mode){
     if (!t.needs.length) return TASK_DLV[t.id] ? '<span class="row">' + label(TASK_DLV[t.id], 'secondary') + '</span>' : '<span class="muted">—</span>';
@@ -4708,6 +4711,75 @@
     cmpNextQuick();
   }
 
+  /* ═════════ Generate Drafts in Liferay · MVP: one task or subtask at a time; existing structures only; the person types where ═════════ */
+  var MVP_WHERE = 'Marketing › Campaigns 2027 › Sol Viagens — Férias de Julho';
+  function cmpMvpNext(){
+    var c = cmpS();
+    if (!c.what) return stepMvpContent();
+    if (!c.structOk) return;
+    if (!c.dest) return stepMvpWhere();
+    return stepMvpCreate();
+  }
+  function mvpNoFit(){ return cmpContentIds().filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }); }
+  function mvpSubs(ids){ var c = cmpS(); return ids.map(function(id){ return '<strong>' + esc(cmpFind(id, c.proj).t) + '</strong>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); }
+  function stepMvpContent(){
+    var c = cmpS(), sc = cmpFind(c.scope, c.proj), sub = cmpParent(c.scope, c.proj);
+    var m = working('Checking what ' + esc(sc.t) + ' needs and the content structures in Liferay...'), sid = Chat.sid;
+    setTimeout(function(){
+      m.remove(); if (sid !== Chat.sid) return;
+      c.what = 'contents'; cmpPicked(); c.mvpImg = cmpFileIds(); c.mvpImg.forEach(function(id){ c.pick[id] = false; });
+      var ids = cmpContentIds(), nofit = mvpNoFit(), n = ids.length;
+      if (!n) { c.runDone = true; bot(esc(sc.t) + ' doesn\'t need any content I can create yet.' + (c.mvpImg.length ? ' ' + mvpSubs(c.mvpImg) + ' needs images, and I can\'t create images yet.' : '')); return; }
+      var list = '<ul class="list list--flush">' + ids.map(function(id){ var t = cmpFind(id, c.proj), x = CMP_STRUCT[id], no = x && cmpIsNew(x);
+        return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.t) + '</span><span class="list__subtitle">' + (no ? 'Needs ' + esc(x.n) + ': no structure for it' : esc(CONTENT[id].d.map(function(r){ return draftStruct(id, r); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(', '))) + '</span></div></li>'; }).join('') + '</ul>';
+      var intro = (sub ? esc(sc.t) + ' needs content.' : esc(sc.t) + ' has ' + n + (n === 1 ? ' subtask that needs' : ' subtasks that need') + ' content.') + ' I write each draft from ' + cmpCtx() + '. Everything is created as a draft: nothing is published.' +
+        (c.mvpImg.length ? ' ' + mvpSubs(c.mvpImg) + ' needs images, and I can\'t create images yet, so ' + (c.mvpImg.length === 1 ? 'it stays' : 'they stay') + ' without a draft.' : '');
+      if (!nofit.length) { c.structOk = true; bot(intro + ' Each content fits a structure you already have:', list); think(900, nextStep); return; }
+      var one = nofit.length === 1, need = nofit.map(function(id){ return CMP_STRUCT[id].n; }).filter(function(v, i, a){ return a.indexOf(v) === i; });
+      bot(intro + ' ' + mvpSubs(nofit) + (one ? ' needs' : ' need') + ' ' + need.map(function(x){ return /^[AEIOU]/.test(x) ? 'an ' + x : 'a ' + x; }).join(' and ') + ' structure, and there isn\'t one in Liferay. I can\'t create content structures yet. Do I create ' + (one ? 'that content' : 'those contents') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out?', list +
+        btns([{ label:'Use Basic Content', ai:true, fn:function(){ user('Use Basic Content.'); think(900, function(){
+                c.structOk = true; c.basic = c.basic || {}; need.forEach(function(x){ c.basic[x] = true; });
+                bot('OK: ' + (one ? 'it will be' : 'they will be') + ' Basic Content, with the text in a single field.'); think(800, nextStep); }); } },
+              { label:'Leave ' + (one ? 'It' : 'Them') + ' Out', kind:'secondary', ai:false, fn:function(){ user(one ? 'Leave it out.' : 'Leave them out.'); think(900, function(){
+                c.structOk = true; nofit.forEach(function(id){ c.pick[id] = false; });
+                if (!cmpContentIds().length) { c.runDone = true; bot('OK: I leave ' + (one ? 'it' : 'them') + ' out, so there is nothing to create. ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); return; }
+                bot('OK: I leave ' + (one ? 'it' : 'them') + ' out. ' + mvpSubs(nofit) + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
+    }, 1800);
+  }
+  function stepMvpWhere(again){
+    Chat.wait = 'where'; chatHint('Type the space and folder...');
+    bot(again ? again : 'Where do I create them? Write the space and the folder, for example <strong>' + esc(MVP_WHERE) + '</strong>. If the folder doesn\'t exist, I create it.');
+    if (Chat.guided) setTimeout(function(){ var f = $('#chat-input'); if (f && !f.value) f.value = MVP_WHERE; }, 60);
+  }
+  function mvpWhereText(t){
+    var c = cmpS(); user(t);
+    var parts = t.replace(/^\s*(in|en|into)\s+/i, '').replace(/[.]\s*$/, '').split(/\s*(?:›|>|\/)\s*/).filter(Boolean);
+    var sp = Object.keys(CMS_FOLDERS.kids).filter(function(k){ return parts.length && k.toLowerCase() === parts[0].toLowerCase(); })[0];
+    think(800, function(){
+      if (!sp) { stepMvpWhere('I can\'t find a space called <strong>' + esc(parts[0] || t) + '</strong>. Which space and folder? Your spaces are Marketing, Products and Legal.'); return; }
+      var node = CMS_FOLDERS.kids[sp], exists = true, path = [sp];
+      parts.slice(1).forEach(function(p){ var k = node && Object.keys(node.kids || {}).filter(function(x){ return x.toLowerCase() === p.toLowerCase(); })[0]; if (k) { node = node.kids[k]; path.push(k); } else { node = null; exists = false; path.push(p); } });
+      Chat.wait = null; chatHint(''); c.dest = 'space'; c.space = sp; c.folder = path.length > 1 ? path.join(' › ') : null; c.newFolder = !exists;
+      nextStep();
+    });
+  }
+  function stepMvpCreate(){
+    var c = cmpS(), ids = cmpContentIds(), nc = cmpDraftCount(ids);
+    var m = working('Creating ' + nc + (nc === 1 ? ' content' : ' contents') + ' as drafts...'), sid = Chat.sid;
+    setTimeout(function(){
+      m.remove(); if (sid !== Chat.sid) return;
+      ids.forEach(function(id){ c.drafted[id] = true; }); c.runDone = true; renderCmp();
+      var where = c.folder ? (c.newFolder ? 'a new folder, ' : '') + goA('contents', esc(c.folder)) : goA('contents', esc(c.space));
+      var rows = [];
+      ids.forEach(function(id){ var x = CONTENT[id], t = cmpFind(id, c.proj), k = x.d.length + (x.extra || 0);
+        for (var i = 0; i < k; i++) { if (cmpGone(id, i)) continue; rows.push(['web-content', cmpTitle(id, i), esc(draftStruct(id, i < x.d.length ? x.d[i] : [cmpTitle(id, i)])) + ' · ' + esc(t.t), 'draft:' + id + ':' + Math.min(i, x.d.length - 1)]); } });
+      var left = (c.mvpImg || []).concat(mvpNoFit().filter(function(id){ return !c.pick[id]; }));
+      bot('Done: I created ' + nc + (nc === 1 ? ' content' : ' contents') + ' as drafts in ' + where + ', and linked ' + (nc === 1 ? 'it' : 'each one') + ' to ' + (ids.length === 1 ? 'its subtask' : 'its subtask') + ' and to the project, with the task\'s persona and funnel stage, so ' + (nc === 1 ? 'it counts' : 'they count') + ' in the project\'s ' + goA('project:assets', 'Assets') + '. Nothing is published.' +
+        (left.length ? ' ' + mvpSubs(left) + (left.length === 1 ? ' stays' : ' stay') + ' without a draft.' : ''), madeList(rows));
+      setQuick([]);
+    }, 3000);
+  }
+
   /* ═════════ Flow switcher ═════════ */
   function go(step){
     closeModals(); closeMenus(); $('#toast').hidden = true; reset(); chatClose();
@@ -4724,8 +4796,8 @@
       if (step === 'g5') { S.persona = 'bruno'; S.brand = { docs:2, rules:13 }; applyPersona(); showView('make'); renderMake(); chatOpen('make', 'mock'); }
       if (step === 'g7' || step === 'g15' || step === 'g16') { if (step === 'g16') cmpS().conflict = true; S.persona = 'paula'; S.connected = true; S.brand = { docs:2, rules:13 }; applyPersona(); showView('cmp'); chatOpen('cmp', 'idea');
         if (step === 'g15') setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = IDEA_NO_DUE; f.focus(); } }, 60); }
-      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19') {
-        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19'; S.brand = { docs:2, rules:13 }; applyPersona();
+      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19' || step === 'g20') {
+        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19' || step === 'g20'; S.brand = { docs:2, rules:13 }; applyPersona();
         var c8 = cmpS(); c8.file = true; c8.planned = true; ['t5','s51','s52'].forEach(function(id){ cmpFind(id).sug = 'Lucas Martins'; });
         c8.proj = JSON.parse(JSON.stringify(c8.plan)); c8.created = true; c8.view = 'project'; c8.tab = 'tasks'; c8.suggested = true; c8.assigned = true;
         c8.proj.forEach(function(t){ t.who = t.sug; t.kids.forEach(function(k){ k.who = k.sug; }); });
@@ -4735,6 +4807,7 @@
         else if (step === 'g10') { showView('contents'); renderContents(); chatOpen('cms', 'bring'); }
         else if (step === 'g12' || step === 'g13') { showView('contents'); renderContents(); chatOpen('cms'); var bsid = Chat.sid; setTimeout(function(){ if (bsid === Chat.sid) bringFrom(step === 'g12' ? 'drive' : 'repo'); }, 500); }
         else if (step === 'g18') { showView('cmp'); cmpComplete('t2'); }
+        else if (step === 'g20') { showView('cmp'); cmpComplete('t3'); }
         else if (step === 'g19') { showView('cmp'); var c19 = cmpS(); c19.sel = { t3:true, t4:true }; renderCmp(); }
         else { showView('cmp'); chatOpen('cmp', 'content'); }
       }

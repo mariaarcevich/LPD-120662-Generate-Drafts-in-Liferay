@@ -18,3 +18,5 @@ Drafts are created only in Liferay CMS. Creating them in Google Drive is a separ
 
 - Figma: [AI-assisted content lifecycle for marketing teams · LPD-120662](https://www.figma.com/design/yONBp5dNrvS29pjxmsIACN/AI-assisted-content-lifecycle-for-marketing-teams?node-id=37-4)
 - Built with Lexicon Vanilla (plain HTML + CSS, Lexicon tokens and icons). Opens without a server.
+
+MVP: https://mariaarcevich.github.io/LPD-120662-Generate-Drafts-in-Liferay-MVP/ (one task or subtask at a time, existing structures only, the person types where).
