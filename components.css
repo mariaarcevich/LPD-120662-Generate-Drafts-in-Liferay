@@ -7327,3 +7327,20 @@ body.ai-chat-expanded { padding-right: 480px; }
 .accordion__header .lexicon-icon { flex: none; } /* #angle-right closed, #angle-down open (swapped by the page) */
 .accordion__body { border-top: 1px solid var(--color-secondary-l3); }
 .accordion__body > .table { margin: 0; border: 0; border-radius: 0; }
+
+/* Content Coverage Matrix (CMP project Assets tab, Figma LPD-82174 node 789:33478).
+   Persona × funnel stage heatmap: one button per cell, tinted by volume (--1 low, --2 mid, --3 high);
+   --0 = empty cell (a gap), dashed warning border. .is-active = the cell filtering the table below. */
+.coverage-matrix { border: 1px solid var(--color-secondary-l2); border-radius: var(--rounded-md); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-5); }
+.coverage-matrix__title { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-bold); text-transform: uppercase; color: var(--color-dark); }
+.coverage-matrix__text { margin: var(--spacing-2) 0 0; font-size: var(--font-size-base); color: var(--color-dark); opacity: 0.7; }
+.coverage-matrix__grid { display: grid; grid-template-columns: minmax(120px, 1fr) repeat(var(--coverage-cols, 4), minmax(0, 1.5fr)); gap: var(--spacing-2); align-items: center; }
+.coverage-matrix__col-head { text-align: center; font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); color: var(--color-dark); }
+.coverage-matrix__row-head { font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); color: var(--color-dark); padding-right: var(--spacing-3); }
+.coverage-matrix__cell { height: var(--spacing-10); border: 1px solid transparent; border-radius: var(--rounded-sm); font: inherit; font-size: var(--font-size-md); font-weight: var(--font-weight-bold); cursor: pointer; color: var(--color-chart-teal-d3); background: var(--color-chart-teal-l5); }
+.coverage-matrix__cell--2 { background: var(--color-chart-teal-l4); }
+.coverage-matrix__cell--3 { background: var(--color-chart-teal-l1); color: var(--color-chart-teal-d4); }
+.coverage-matrix__cell--0 { background: var(--color-light-l1); border: 1px dashed var(--color-warning); color: var(--color-warning); }
+.coverage-matrix__cell:hover { border-color: var(--color-chart-teal); }
+.coverage-matrix__cell.is-active { border: 2px solid var(--color-dark); }
+.coverage-matrix__cell:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
