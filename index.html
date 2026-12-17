@@ -1919,7 +1919,7 @@
   };
   function P(){ return PERSONAS[S.persona] || PERSONAS.ana; }
   function applyPersona(){ $$('[data-persona-avatar]').forEach(function(a){ a.textContent = P().ini; a.setAttribute('aria-label', P().name); }); }
-  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks', g20:'Paula · Complete a Task Without a Structure', g23:'Paula · Complete a Task in Google Drive', g21:'Paula · Complete a Task in Google Drive, Account Linked', g22:'Paula · A Content Without a Structure, in Google Drive' };
+  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks', g20:'Paula · Complete a Task Without a Structure', g23:'Paula · Complete a Task in Google Drive', g21:'Paula · Complete a Task in Google Drive, Account Linked', g22:'Paula · A Content Without a Structure, in Google Drive', g24:'Paula · Ask in the Chat for Google Drive' };
   function setFlow(step){
     if (typeof step === 'number' && Chat.guided) return;
     $('#flow-text').textContent = typeof step === 'string' ? 'Guided · ' + GUIDED[step] : 'Flow Step ' + step + ' of 8';
@@ -2650,6 +2650,7 @@
     if (Chat.ctx === 'make' && /brief|campa/i.test(t)) { startGoal('brief', t); return; }
     if (Chat.wait === 'update' && Chat.ctx === 'cmp') { updateText(t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && /update|new material|notes|actualiz|material nuevo|nota/i.test(t)) { startGoal('update', t); return; }
+    if (Chat.ctx === 'cmp' && cmpS().created && AGENT_SCOPE !== 'briefing' && gdocsOn() && /google|drive/i.test(t) && cmpTaskIn(t)) { cmpFromPrompt(t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && AGENT_SCOPE !== 'briefing' && /content|conte|draft|redact|genera|escrib|write/i.test(t)) { startGoal('content', t); return; }
     if (Chat.ctx === 'cmp' && /idea|ide|task|tare|project|proye|plan|campa/i.test(t)) { startGoal('idea', t); return; }
     if (/drive|doc|google|import|marca|brand/i.test(t)) { startGoal(Chat.ctx === 'make' ? 'make' : /brand|marca/i.test(t) && Chat.ctx === 'aihub' ? 'brand' : 'import', t); return; }
@@ -4801,6 +4802,12 @@
   /* MVP "where": only the space (selector, when there are several). No folder question: the drafts go in a new folder named after
      the task, inside a folder named after the project (created the first time). The person can reorganize them later. */
   /* With the Google Docs agent (LPD-120663) on, the person first chooses a space or Google Drive: same folders, same rules. */
+  /* Asked in the chat ("…the Landing Page task in Google Drive"): the same Complete Task flow, straight to Google Drive, so the
+     agent doesn't ask where. Without Google Drive in the prompt, it all starts from Complete Task. */
+  function cmpTaskIn(t){ var c = cmpS(), q = t.toLowerCase(), best = null;
+    c.proj.forEach(function(k){ [k].concat(k.kids || []).forEach(function(x){ if (q.indexOf(x.t.toLowerCase()) > -1 && (!best || x.t.length > best.t.length)) best = x; }); });
+    return best ? best.id : (c.view === 'task' && c.task ? c.task : null); }
+  function cmpFromPrompt(t){ var id = cmpTaskIn(t); cmpComplete(id, t); var c = cmpS(); c.mvpPick = true; c.dest = 'gdocs'; }
   function gdocsOn(){ return AGENT_SCOPE === 'gdocs' || AGENT_SCOPE === null; }
   function stepMvpWhere(){
     var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids), one = spaces.length === 1;
@@ -4894,8 +4901,8 @@
       if (step === 'g5') { S.persona = 'bruno'; S.brand = { docs:2, rules:13 }; applyPersona(); showView('make'); renderMake(); chatOpen('make', 'mock'); }
       if (step === 'g7' || step === 'g15' || step === 'g16') { if (step === 'g16') cmpS().conflict = true; S.persona = 'paula'; S.connected = true; S.brand = { docs:2, rules:13 }; applyPersona(); showView('cmp'); chatOpen('cmp', 'idea');
         if (step === 'g15') setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = IDEA_NO_DUE; f.focus(); } }, 60); }
-      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23') {
-        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11' || step === 'g21' || step === 'g22'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23'; S.brand = { docs:2, rules:13 }; applyPersona();
+      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23' || step === 'g24') {
+        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11' || step === 'g21' || step === 'g22'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23' || step === 'g24'; S.brand = { docs:2, rules:13 }; applyPersona();
         var c8 = cmpS(); c8.file = true; c8.planned = true; ['t5','s51','s52'].forEach(function(id){ cmpFind(id).sug = 'Lucas Martins'; });
         c8.proj = JSON.parse(JSON.stringify(c8.plan)); c8.created = true; c8.view = 'project'; c8.tab = 'tasks'; c8.suggested = true; c8.assigned = true;
         c8.proj.forEach(function(t){ t.who = t.sug; t.kids.forEach(function(k){ k.who = k.sug; }); });
@@ -4908,6 +4915,7 @@
         else if (step === 'g20') { showView('cmp'); cmpComplete('t3'); }
         else if (step === 'g21' || step === 'g23') { showView('cmp'); cmpComplete('t2'); cmpS().mvpPick = true; }
         else if (step === 'g22') { showView('cmp'); cmpComplete('t3'); cmpS().mvpPick = true; }
+        else if (step === 'g24') { showView('cmp'); chatOpen('cmp'); setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = 'Write the drafts for the Landing Page task in Google Drive.'; f.focus(); } }, 60); }
         else if (step === 'g19') { showView('cmp'); var c19 = cmpS(); c19.sel = { t3:true, t4:true }; renderCmp(); }
         else { showView('cmp'); chatOpen('cmp', 'content'); }
       }
