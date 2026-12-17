@@ -3757,7 +3757,7 @@
       ? '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 40%;">Title</th><th>Assignee</th><th>Due Date</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' +
         kids.map(function(k){ var ks = cmpTaskState(k); return '<tr><td><a href="#" class="table__title" data-cmp-task="' + k.id + '">' + esc(k.t) + '</a></td><td class="nowrap">' + (k.who ? person(k.who) : k.aiDone ? '<span class="muted">—</span>' : '') + '</td><td class="nowrap">' + k.due + '</td><td>' + label(ks[0], ks[1]) + '</td>' + KEBAB + '</tr>'; }).join('') + '</tbody></table>'
       : '<div class="row"><button class="btn btn--secondary btn--sm" type="button">New Subtask</button></div>';
-    $('#cmp-t-comments').innerHTML = '<li class="list__row"><span class="list__sticker"><span class="sticker sticker--circle sticker--info" aria-hidden="true">PR</span></span><div class="list__content"><span class="list-text list-text--strong">Paula Rocha</span><span class="list__subtitle">Yesterday</span><span class="list-text">' + (par ? 'Please follow the brief and Banco Sol Brand Voice.' : 'Due dates are tight around the launch: flag anything blocked early.') + '</span></div></li>';
+    $('#cmp-t-comments').innerHTML = gdocComment(t, par) + '<li class="list__row"><span class="list__sticker"><span class="sticker sticker--circle sticker--info" aria-hidden="true">PR</span></span><div class="list__content"><span class="list-text list-text--strong">Paula Rocha</span><span class="list__subtitle">Yesterday</span><span class="list-text">' + (par ? 'Please follow the brief and Banco Sol Brand Voice.' : 'Due dates are tight around the launch: flag anything blocked early.') + '</span></div></li>';
   }
   document.addEventListener('click', function(e){
     var tk = e.target.closest('[data-cmp-task]'); if (!tk) return;
@@ -4850,6 +4850,19 @@
   /* A Google Doc works like a content of its structure: one doc per content, a row per field (Basic Content: Title and Body). */
   function gdocFields(id, i){ var x = CONTENT[id], r0 = x.d[Math.min(i, x.d.length - 1)], title = cmpTitle(id, i), st = draftStruct(id, i < x.d.length ? r0 : [title]);
     return { t:title, s:st, f:st === 'Basic Content' ? [['Title', title], ['Body', r0[1]]] : draftValues(st, [title, r0[1]], id) }; }
+  /* On the task and subtask pages, the AI leaves a comment with the Google Drive links (folder and docs): the link stays on the
+     task, visible to everyone working on it, without touching its description. Links open Google Drive in a new tab. */
+  function extA(text, where){ return '<a href="#" data-go="' + esc(opens('Opens ' + where + ', in a new tab.')) + '">' + esc(text) + ' ' + icon('shortcut', 'lexicon-icon-sm') + '<span class="sr-only">(Opens a New Window)</span></a>'; }
+  function gdocComment(t, par){
+    var c = cmpS(); if (c.dest !== 'gdocs' || !c.folder) return '';
+    var subs = par ? [t] : (t.kids || []).filter(function(k){ return c.drafted[k.id]; }); if (!subs.length) return '';
+    var docs = [];
+    subs.forEach(function(k){ var x = CONTENT[k.id], n = x.d.length + (x.extra || 0); for (var i = 0; i < n; i++) if (!cmpGone(k.id, i)) docs.push(gdocFields(k.id, i).t); });
+    var folder = extA(c.folder, c.folder + ' in Google Drive');
+    var txt = par ? 'I wrote the drafts of this subtask in Google Drive, in ' + folder + ': ' + docs.map(function(d){ return extA(d, d + ' in Google Docs'); }).join(', ') + '.'
+                  : 'I wrote the drafts of ' + subs.length + (subs.length === 1 ? ' subtask' : ' subtasks') + ' in Google Drive, ' + docs.length + ' Google Docs in ' + folder + '.';
+    return '<li class="list__row"><span class="list__sticker"><span class="sticker sticker--circle sticker--light" aria-hidden="true">' + icon('stars', 'lexicon-icon-sm') + '</span></span><div class="list__content"><span class="list-text list-text--strong">AI Agent</span><span class="list__subtitle">Just Now</span><span class="list-text">' + txt + '</span></div></li>';
+  }
   function stepGdocsLink(){
     bot('To create files in Google Drive, link your Google account. You do it once.',
       btns([{ label:'Link Google Account', icon:'google', kind:'secondary', ai:false, fn:function(){
