@@ -1613,6 +1613,24 @@
 </div>
 
 <!-- ═════════ Modal · AI drafts the content the tasks need (CMP) ═════════ -->
+<div class="modal-overlay" id="m-gdoc" hidden>
+  <div class="modal modal--lg" role="dialog" aria-modal="true" aria-labelledby="gdoc-title">
+    <header class="modal__header">
+      <h2 class="modal__title"><span class="cell-inline"><svg class="lexicon-icon"><use href="#google-drive"></use></svg><span id="gdoc-title">Google Doc</span></span></h2>
+      <button type="button" class="btn btn--borderless btn--sm btn--icon modal__close" aria-label="Close" data-close>
+        <svg class="lexicon-icon"><use href="#times"></use></svg>
+      </button>
+    </header>
+    <div class="modal__body stack">
+      <p class="muted">Preview of the Google Doc. It works like a content of its structure: a row per field.</p>
+      <div class="stack" id="gdoc-body"></div>
+    </div>
+    <footer class="modal__footer">
+      <button class="btn btn--secondary" type="button" data-close>Close</button>
+      <a href="#" class="btn btn--primary" id="gdoc-open" data-go="">Open in Google Docs<svg class="lexicon-icon"><use href="#shortcut"></use></svg></a>
+    </footer>
+  </div>
+</div>
 <div class="modal-overlay" id="m-content" hidden>
   <div class="modal modal--lg" role="dialog" aria-modal="true" aria-labelledby="content-title">
     <header class="modal__header">
@@ -1901,7 +1919,7 @@
   };
   function P(){ return PERSONAS[S.persona] || PERSONAS.ana; }
   function applyPersona(){ $$('[data-persona-avatar]').forEach(function(a){ a.textContent = P().ini; a.setAttribute('aria-label', P().name); }); }
-  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks', g20:'Paula · Complete a Task Without a Structure' };
+  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks', g20:'Paula · Complete a Task Without a Structure', g21:'Paula · Draft a Task in Google Docs', g22:'Paula · Draft in Google Docs, Account Linked', g23:'Paula · Complete a Task in a Space or Google Drive' };
   function setFlow(step){
     if (typeof step === 'number' && Chat.guided) return;
     $('#flow-text').textContent = typeof step === 'string' ? 'Guided · ' + GUIDED[step] : 'Flow Step ' + step + ' of 8';
@@ -2003,6 +2021,7 @@
     else if (k === 'toast') { closeMenus(); toast(a, 'info'); }
     else if (k === 'script') cmpOpenScript(a);
     else if (k === 'draft') { var dp = a.split(':'); cmpEditDraft(dp[0], +dp[1]); }
+    else if (k === 'gdoc') gdocOpen(a);
     else if (k === 'bredit') brEdit(+a);
   });
   function showView(v){ S.view = v; $('#view-contents').hidden = v !== 'contents'; $('#view-editor').hidden = v !== 'editor'; $('#view-aihub').hidden = v !== 'aihub'; $('#view-make').hidden = v !== 'make'; $('#view-cmp').hidden = v !== 'cmp'; if (v === 'cmp') renderCmp(); if (v === 'aihub') renderAihub(); if (v === 'make') renderMake(); }
@@ -2710,7 +2729,7 @@
       bot(S.space + ' follows Banco Sol Brand Voice from now on: the writing assistant, translations and every import. Bringing documents from Google Drive is done from the space in Liferay CMS.');
       setQuick([]); return;
     }
-    if (Chat.goal === 'content') { if (!cmpS().created) { Chat.goal = 'idea'; return nextStep(); } var cn = cmpS(); if (!cn.runDone && !cmpLeft(cn.scope).length) { bot((cn.scope && !Array.isArray(cn.scope) ? 'Everything this task needs' : 'Everything these tasks need') + ' that I can create is already drafted and attached to its subtask. Open any draft from the Deliverable column.'); return; } if (MVP) return cmpMvpNext(); if (!cn.what) return stepContent(); if (!cn.searched) return stepExisting(); if (cmpContentIds().length && !cn.structOk) return stepStructures(); if (!cn.dest) return stepWhere(); if (cn.dest === 'drive' && !S.gLinked) return stepGoogleLink(); if (!cn.canOk) { cn.canOk = true; cn.scriptsNow = true; } return stepCreate(); }
+    if (Chat.goal === 'content') { if (!cmpS().created) { Chat.goal = 'idea'; return nextStep(); } var cn = cmpS(); if (!cn.runDone && !cmpLeft(cn.scope).length) { bot((cn.scope && !Array.isArray(cn.scope) ? 'Everything this task needs' : 'Everything these tasks need') + ' that I can create is already drafted and attached to its subtask. Open any draft from the Deliverable column.'); return; } if (MVP || cn.gdocs || cn.mvpPick) return cmpMvpNext(); if (!cn.what) return stepContent(); if (!cn.searched) return stepExisting(); if (cmpContentIds().length && !cn.structOk) return stepStructures(); if (!cn.dest) return stepWhere(); if (cn.dest === 'drive' && !S.gLinked) return stepGoogleLink(); if (!cn.canOk) { cn.canOk = true; cn.scriptsNow = true; } return stepCreate(); }
     if (Chat.goal === 'update') return stepUpdate();
     if (Chat.goal === 'idea') { var c = cmpS(); if (!c.file) return stepIdeaFile(); if (!c.created) return stepIdeaPlan(); bot('The project <a href="#" data-cmp-open="tasks">' + esc(c.name) + '</a> already exists.' + (cmpLeft(null).length ? ' Do you want me to keep completing its tasks?' : ''), cmpLeft(null).length ? cmpAskContinue() : ''); cmpNextQuick(); return; }
     if (Chat.goal === 'mock') { if (!S.brand && !Chat.skipBrand) return stepBrandUpload(); return S.mocks.length ? stepMocksDone() : stepMocks(); }
@@ -3611,7 +3630,7 @@
     var needs = cmpNeeds(t, mode);
     var aiMenu = mode === 'project' && cmpLeft(t.id).length;
     var actions = aiMenu ? '<td class="table__cell--gutter"><div class="menu-anchor" data-menu><button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Actions for ' + esc(t.t) + '" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>' + icon('ellipsis-v') + '</button>' +
-      '<ul class="dropdown dropdown--end" role="menu" style="min-width: 200px;"><li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (lvl === 1 ? 'Complete Task' : 'Complete Subtask') + '</button></li>' +
+      '<ul class="dropdown dropdown--end" role="menu" style="min-width: 200px;">' + '<li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (lvl === 1 ? 'Complete Task' : 'Complete Subtask') + '</button></li>' + gdocsItem(t.id) +
       '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('pencil', 'dropdown__item-icon') + 'Edit</button></li></ul></div></td>' : KEBAB;
     return '<tr' + (mode === 'review' && !t.inc ? ' class="is-excluded"' : '') + ' aria-level="' + lvl + '"' + (kids ? ' aria-expanded="' + open + '"' : '') + '>' +
       '<td class="table__cell--gutter">' + box + '</td>' +
@@ -3687,6 +3706,7 @@
     var c = cmpS(), x = CONTENT[id], st = CMP_STRUCT[id], basic = st && c.basic && c.basic[st.n];
     if (x.img) return 'Image';
     if (c.dest === 'drive') return st && !basic ? 'Google Sheet' : 'Google Doc';
+    if (c.dest === 'gdocs') return 'Google Doc';
     return st && !basic ? (r ? draftStruct(id, r) : st.n) : 'Basic Content';
   }
   // Task / subtask page: the actions menu after the breadcrumb. Complete Task / Complete Subtask lives here.
@@ -3695,7 +3715,7 @@
     var ai = par ? !!(x && x.d && !cmpDone(t.id)) : !!cmpLeft(t.id).length;
     return '<span class="menu-anchor" data-menu><button class="cms-breadcrumb__action" type="button" aria-label="More Actions" aria-haspopup="menu" aria-expanded="false" data-menu-trigger><svg class="lexicon-icon lexicon-icon-sm"><use href="#ellipsis-v"></use></svg></button>' +
       '<ul class="dropdown" role="menu" style="min-width: 200px;">' +
-      (ai ? '<li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (par ? 'Complete Subtask' : 'Complete Task') + '</button></li><li class="dropdown__divider" role="separator"></li>' : '') +
+      (ai ? '<li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-cmp-complete="' + t.id + '">' + icon('stars', 'dropdown__item-icon') + (par ? 'Complete Subtask' : 'Complete Task') + '</button></li>' + gdocsItem(t.id) + '<li class="dropdown__divider" role="separator"></li>' : '') +
       '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('pencil', 'dropdown__item-icon') + 'Edit</button></li>' +
       '<li><button class="dropdown__item" type="button" role="menuitem">' + icon('trash', 'dropdown__item-icon') + 'Delete</button></li></ul></span>';
   }
@@ -3721,7 +3741,7 @@
     if (c.linked && c.linked[t.id]) { total = c.linked[t.id].n; rows = [exRow(c.linked[t.id], '')]; }
     if (x && x.d && c.drafted[t.id]) {
       total = x.img ? (x.fn || x.d.length) : x.d.length + (x.extra || 0);
-      rows = x.d.map(function(r, ri){ return '<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + t.id + '"' : 'data-cmp-edit="' + t.id + ':' + ri + '"') + '>' + esc(r[0]) + '</a></span></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(t.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'; });
+      rows = x.d.map(function(r, ri){ return '<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' || c.dest === 'gdocs' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + t.id + '"' : 'data-cmp-edit="' + t.id + ':' + ri + '"') + '>' + esc(r[0]) + '</a></span></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(t.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'; });
       if (total > x.d.length) rows.push('<tr><td colspan="5"><a href="#" data-cmp-draft="' + t.id + '">And ' + (total - x.d.length) + ' more</a></td></tr>');
     }
     $('#cmp-t-assets-title').textContent = 'Assets (' + total + ')';
@@ -4185,7 +4205,7 @@
   function cmpDone(id){ var c = cmpS(); return !!(c.drafted[id] || (c.linked && c.linked[id])); }
   function cmpLeft(scope){ if (AGENT_SCOPE === 'briefing') return []; var c = cmpS(); return cmpContentItems(scope || null).filter(function(i){ return i.x.d && !cmpDone(i.t.id); }); }
   function cmpComplete(scope, said){
-    var c = cmpS(); c.scope = scope || null; c.pick = null; c.what = null; c.structOk = false; c.dest = null; c.space = null; c.folder = null; c.newFolder = false; c.runDone = false; c.canOk = false; c.scriptsNow = false; c.scripted = c.scripted || {}; c.reviewed = false; c.skip = {}; c.searched = false; c.linkedNow = [];
+    var c = cmpS(); c.scope = scope || null; c.pick = null; c.what = null; c.structOk = false; c.dest = null; c.space = null; c.folder = null; c.newFolder = false; c.runDone = false; c.canOk = false; c.scriptsNow = false; c.scripted = c.scripted || {}; c.reviewed = false; c.skip = {}; c.searched = false; c.linkedNow = []; c.gdocs = false; c.mvpPick = false;
     if (Array.isArray(scope) && scope.length === 1) scope = c.scope = scope[0];
     var t = scope && !Array.isArray(scope) ? cmpFind(scope, c.proj) : null;
     said = said || (t ? 'Complete the ' + (cmpParent(t.id, c.proj) ? 'subtask ' : 'task ') + t.t + '.' : scope ? 'Complete the ' + scope.length + ' selected tasks.' : GOALS.content.say);
@@ -4208,7 +4228,7 @@
     if (!t.needs.length) return TASK_DLV[t.id] ? '<span class="row">' + label(TASK_DLV[t.id], 'secondary') + '</span>' : '<span class="muted">—</span>';
     var c = cmpS(), x = CONTENT[t.id];
     if (mode === 'project' && c.linked && c.linked[t.id]) { var ex = c.linked[t.id]; return '<span class="row"><a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a>' + label('Existing', 'secondary') + '</span>'; }
-    if (mode === 'project' && c.drafted[t.id]) return '<span class="row">' + (c.dest === 'drive' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-draft="' + t.id + '">' + t.needs.join(', ') + '</a>' + (c.scripted && c.scripted[t.id] && t.id === 's43' ? '<a href="#" class="table__title" data-cmp-script="s43">Reel Storyboards</a>' : '') + label('Draft', 'secondary') + '</span>';
+    if (mode === 'project' && c.drafted[t.id]) return '<span class="row">' + (c.dest === 'drive' || c.dest === 'gdocs' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-draft="' + t.id + '">' + t.needs.join(', ') + '</a>' + (c.scripted && c.scripted[t.id] && t.id === 's43' ? '<a href="#" class="table__title" data-cmp-script="s43">Reel Storyboards</a>' : '') + label('Draft', 'secondary') + '</span>';
     if (mode === 'project' && x && x.k === 'later') return '<span class="row">' + label(t.needs[0], 'secondary') + '<span class="muted">After Launch</span></span>';
     if (mode === 'project' && t.id === 's23' && c.scripted && c.scripted.s23) return '<span class="row">' + (c.dest === 'drive' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-script="s23">Page Script</a>' + label('Draft', 'secondary') + '<button class="btn btn--link btn--sm" type="button" data-toast-site>Open Site Generator</button></span>';
     if (mode === 'project' && t.id === 's23') return '<span class="row">' + label('Site Page', 'secondary') + '<button class="btn btn--link btn--sm" type="button" data-toast-site>Open Site Generator</button></span>';
@@ -4305,6 +4325,7 @@
     window.scrollTo(0, 0);
   }
   function cmpEditDraft(id, i){
+    if (cmpS().dest === 'gdocs') return gdocOpen(id, i);
     var c = cmpS(), t = cmpFind(id, c.proj), x = CONTENT[id], r0 = x.d[Math.min(i, x.d.length - 1)], r = [cmpTitle(id, i), r0[1]], st = draftStruct(id, r0), drive = c.dest === 'drive';
     var sheet = drive && st !== 'Basic Content';
     openDraftEditor({ t:r[0], s:st, fields:draftValues(st, r, id), body:r[1], ai:true, sync:drive, sheet:sheet, reviewer:t.who || P().name,
@@ -4459,7 +4480,7 @@
       if (c.linked && c.linked[k.id]) { var ex = c.linked[k.id]; rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon(ex.img ? 'picture' : 'document-text', 'muted') + '<a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a></span></td><td>' + person(ex.by) + '</td><td>' + esc(ex.type) + '</td><td>' + SPACE_CELL + '</td><td>3 Months Ago</td><td>' + label('Approved', 'success') + '</td>' + KEBAB + '</tr>' }); return; }
       var x = CONTENT[k.id]; if (!(x && x.d && drafted[k.id])) return;
       cmpItems([k.id]).forEach(function(it){ var ri = it.i, r = x.d[Math.min(ri, x.d.length - 1)]; if (cmpGone(k.id, ri)) return;
-        rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + k.id + '"' : 'data-cmp-edit="' + k.id + ':' + ri + '"') + '>' + esc(cmpTitle(k.id, ri)) + '</a></span></td><td>' + AI_AUTHOR + '</td><td>' + cmpAssetType(k.id, x.img ? null : r) + '</td><td>' + SPACE_CELL + '</td><td>1 Minute Ago</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>' }); });
+        rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' || c.dest === 'gdocs' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + k.id + '"' : 'data-cmp-edit="' + k.id + ':' + ri + '"') + '>' + esc(cmpTitle(k.id, ri)) + '</a></span></td><td>' + AI_AUTHOR + '</td><td>' + cmpAssetType(k.id, x.img ? null : r) + '</td><td>' + (c.dest === 'gdocs' ? 'My Drive' : SPACE_CELL) + '</td><td>1 Minute Ago</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>' }); });
     }); });
     return rows;
   }
@@ -4726,7 +4747,8 @@
     if (!c.what) return stepMvpContent();
     if (!c.structOk) return;
     if (!c.dest) return stepMvpWhere();
-    return stepMvpCreate();
+    if (c.dest === 'gdocs' && !S.gLinked) return stepGdocsLink();
+    return c.dest === 'gdocs' ? stepGdocsCreate() : stepMvpCreate();
   }
   function mvpNoFit(){ return cmpContentIds().filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }); }
   function mvpSubs(ids){ var c = cmpS(); return ids.map(function(id){ return '<strong>' + esc(cmpFind(id, c.proj).t) + '</strong>'; }).reduce(function(acc, x, i, all){ return acc + (i === 0 ? '' : i === all.length - 1 ? ' and ' : ', ') + x; }, ''); }
@@ -4778,10 +4800,19 @@
   });
   /* MVP "where": only the space (selector, when there are several). No folder question: the drafts go in a new folder named after
      the task, inside a folder named after the project (created the first time). The person can reorganize them later. */
+  /* With the Google Docs agent (LPD-120663) on, the person first chooses a space or Google Drive: same folders, same rules. */
+  function gdocsOn(){ return AGENT_SCOPE === 'gdocs' || AGENT_SCOPE === null; }
   function stepMvpWhere(){
-    var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids);
+    var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids), one = spaces.length === 1;
+    if (!gdocsOn()) return mvpSpace(spaces, 'Where do I create them? Choose the space:');
+    bot('Where do I create them?', btns([
+      { label:one ? 'In ' + spaces[0] : 'In a Space', kind:'secondary', ai:false, fn:function(){ user(one ? 'In ' + spaces[0] + '.' : 'In a space.'); think(700, function(){ mvpSpace(spaces, 'Which space?'); }); } },
+      { label:'In Google Drive', icon:'google-drive', kind:'secondary', ai:false, fn:function(){ c.dest = 'gdocs'; user('In Google Drive.'); think(700, nextStep); } }]));
+  }
+  function mvpSpace(spaces, q){
+    var c = cmpS();
     if (spaces.length === 1) { c.space = spaces[0]; stepMvpFolder(); return; } /* only one space: no question at all */
-    bot('Where do I create them? Choose the space:', spaceField(spaces, function(sp){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); }));
+    bot(q, spaceField(spaces, function(sp){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); }));
   }
   function stepMvpFolder(){
     var c = cmpS(), task = cmpParent(c.scope, c.proj) || cmpFind(c.scope, c.proj);
@@ -4805,6 +4836,53 @@
     }, 3000);
   }
 
+  /* ═════════ Generate Drafts in Google Docs · MVP (LPD-120663): one task or subtask at a time. One Google Doc per subtask, in the
+     person's own Google Drive (Project › Task folder), laid out like the target structure: a section per content and a row per field.
+     The doc is linked to its subtask; that link is the only reference while the work lives outside Liferay. No sync: the text comes
+     back to Liferay later, with the unstructured to structured content agent. ═════════ */
+  function gdocsItem(id){ return AGENT_SCOPE === 'liferay' || AGENT_SCOPE === 'briefing' ? '' : '<li><button class="dropdown__item dropdown__item--ai" type="button" role="menuitem" data-cmp-gdocs="' + id + '">' + icon('stars', 'dropdown__item-icon') + 'Draft in Google Docs</button></li>'; }
+  function cmpGdocs(id){ var c = cmpS(), t = cmpFind(id, c.proj); cmpComplete(id, 'Draft the ' + (cmpParent(id, c.proj) ? 'subtask ' : 'task ') + t.t + ' in Google Docs.'); c.gdocs = true; c.dest = 'gdocs'; }
+  document.addEventListener('click', function(e){
+    var g = e.target.closest('[data-cmp-gdocs]'); if (g) { e.preventDefault(); closeMenus(); cmpGdocs(g.getAttribute('data-cmp-gdocs')); }
+  });
+  /* A Google Doc works like a content of its structure: one doc per content, a row per field (Basic Content: Title and Body). */
+  function gdocFields(id, i){ var x = CONTENT[id], r0 = x.d[Math.min(i, x.d.length - 1)], title = cmpTitle(id, i), st = draftStruct(id, i < x.d.length ? r0 : [title]);
+    return { t:title, s:st, f:st === 'Basic Content' ? [['Title', title], ['Body', r0[1]]] : draftValues(st, [title, r0[1]], id) }; }
+  function stepGdocsLink(){
+    bot('To create files in Google Drive, link your Google account. You do it once.',
+      btns([{ label:'Link Google Account', icon:'google', kind:'secondary', ai:false, fn:function(){
+        user('Link my Google account.');
+        var m = working('Waiting for you to sign in with Google and allow access...'), sid = Chat.sid;
+        setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return; S.gLinked = true; bot('Linked as ' + GOOGLE_ACCOUNT + '.'); think(800, nextStep); }, 2200);
+      } }]));
+  }
+  function stepGdocsCreate(){
+    var c = cmpS(), ids = cmpContentIds(), nc = cmpDraftCount(ids), task = cmpParent(c.scope, c.proj) || cmpFind(c.scope, c.proj);
+    var m = working('Creating ' + nc + (nc === 1 ? ' Google Doc' : ' Google Docs') + ' as drafts...'), sid = Chat.sid;
+    setTimeout(function(){
+      m.remove(); if (sid !== Chat.sid) return;
+      c.folder = 'My Drive › ' + c.name + ' › ' + task.t; c.newFolder = true;
+      ids.forEach(function(id){ c.drafted[id] = true; }); cmpAssignMe(ids); c.runDone = true; renderCmp();
+      var rows = [];
+      ids.forEach(function(id){ var x = CONTENT[id], t = cmpFind(id, c.proj), k = x.d.length + (x.extra || 0);
+        for (var i = 0; i < k; i++) { if (cmpGone(id, i)) continue; var g = gdocFields(id, i); rows.push(['google-drive', g.t, esc(g.s) + ' · ' + esc(t.t), 'gdoc:' + id + ':' + i]); } });
+      var left = (c.mvpImg || []).concat(mvpNoFit().filter(function(id){ return !c.pick[id]; }));
+      bot('Done: I created ' + nc + (nc === 1 ? ' Google Doc' : ' Google Docs') + ' as drafts in a new folder, ' + goA(opens('Opens ' + c.folder + ' in Google Drive, in a new tab.'), esc(c.folder)) + ', linked to ' + (ids.length === 1 ? 'its subtask' : 'their subtasks') + ' and to the project\'s ' + goA('project:assets', 'Assets') + '.' + cmpAssignedTxt() + ' Share them from Google Docs to work with your team or agency.' +
+        (left.length ? ' ' + mvpSubs(left) + (left.length === 1 ? ' stays' : ' stay') + ' without a draft.' : ''), madeList(rows));
+      setQuick([]);
+    }, 3000);
+  }
+  function gdocOpen(a, i){
+    if (i === undefined) { var p = String(a).split(':'); a = p[0]; i = +(p[1] || 0); }
+    var c = cmpS(), t = cmpFind(a, c.proj), par = cmpParent(a, c.proj), g = gdocFields(a, i);
+    var tbl = function(rows){ return '<table class="table table--rounded"><tbody>' + rows.map(function(r){ return '<tr><th scope="row" style="width: 30%;">' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table>'; };
+    closeModals(); $('#gdoc-title').textContent = g.t;
+    $('#gdoc-body').innerHTML = tbl([['Project', esc(c.name)], ['Task', esc(par ? par.t + ' › ' + t.t : t.t)], ['Structure', esc(g.s)], ['Link in Liferay', '<a href="#" data-go="' + esc(opens('Opens ' + t.t + ' in Liferay.')) + '">' + esc(t.t) + '</a>'], ['Language', 'pt-BR']]) +
+      '<div class="stack stack--sm"><header class="section"><h3 class="section__title">' + esc(g.s === 'Basic Content' ? 'Content' : g.s + ' Fields') + '</h3></header>' + tbl(g.f.map(function(f){ return [esc(f[0]), esc(f[1])]; })) + '</div>';
+    $('#gdoc-open').setAttribute('data-go', opens('Opens ' + g.t + ' in Google Docs, in a new tab.'));
+    openModal('m-gdoc');
+  }
+
   /* ═════════ Flow switcher ═════════ */
   function go(step){
     closeModals(); closeMenus(); $('#toast').hidden = true; reset(); chatClose();
@@ -4821,8 +4899,8 @@
       if (step === 'g5') { S.persona = 'bruno'; S.brand = { docs:2, rules:13 }; applyPersona(); showView('make'); renderMake(); chatOpen('make', 'mock'); }
       if (step === 'g7' || step === 'g15' || step === 'g16') { if (step === 'g16') cmpS().conflict = true; S.persona = 'paula'; S.connected = true; S.brand = { docs:2, rules:13 }; applyPersona(); showView('cmp'); chatOpen('cmp', 'idea');
         if (step === 'g15') setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = IDEA_NO_DUE; f.focus(); } }, 60); }
-      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19' || step === 'g20') {
-        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19' || step === 'g20'; S.brand = { docs:2, rules:13 }; applyPersona();
+      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23') {
+        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11' || step === 'g22'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23'; S.brand = { docs:2, rules:13 }; applyPersona();
         var c8 = cmpS(); c8.file = true; c8.planned = true; ['t5','s51','s52'].forEach(function(id){ cmpFind(id).sug = 'Lucas Martins'; });
         c8.proj = JSON.parse(JSON.stringify(c8.plan)); c8.created = true; c8.view = 'project'; c8.tab = 'tasks'; c8.suggested = true; c8.assigned = true;
         c8.proj.forEach(function(t){ t.who = t.sug; t.kids.forEach(function(k){ k.who = k.sug; }); });
@@ -4833,6 +4911,9 @@
         else if (step === 'g12' || step === 'g13') { showView('contents'); renderContents(); chatOpen('cms'); var bsid = Chat.sid; setTimeout(function(){ if (bsid === Chat.sid) bringFrom(step === 'g12' ? 'drive' : 'repo'); }, 500); }
         else if (step === 'g18') { showView('cmp'); cmpComplete('t2'); }
         else if (step === 'g20') { showView('cmp'); cmpComplete('t3'); }
+        else if (step === 'g21') { showView('cmp'); cmpGdocs('t2'); }
+        else if (step === 'g22') { showView('cmp'); cmpGdocs('t3'); }
+        else if (step === 'g23') { showView('cmp'); cmpComplete('t2'); cmpS().mvpPick = true; }
         else if (step === 'g19') { showView('cmp'); var c19 = cmpS(); c19.sel = { t3:true, t4:true }; renderCmp(); }
         else { showView('cmp'); chatOpen('cmp', 'content'); }
       }
