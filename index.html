@@ -2009,7 +2009,7 @@
   function goA(where, text){ return '<a href="#" data-go="' + esc(where) + '">' + text + '</a>'; }
   function opens(text){ return 'toast:' + text; }
   /* What the agent created: a bordered list (Clay list group), white rows, no header: icon + link (+ what it holds). */
-  function madeList(rows){ return '<ul class="list">' + rows.map(function(r){ return '<li class="list__row">' + (r[0] ? '<span class="list__sticker">' + icon(r[0], 'muted') + '</span>' : '') + '<div class="list__content"><span class="list-text list-text--strong">' + goA(r[3], esc(r[1])) + '</span>' + (r[2] ? '<span class="list__subtitle">' + r[2] + '</span>' : '') + '</div></li>'; }).join('') + '</ul>'; }
+  function madeList(rows){ return '<ul class="list">' + rows.map(function(r){ return '<li class="list__row">' + (r[0] ? '<span class="list__sticker">' + icon(r[0], 'muted') + '</span>' : '') + '<div class="list__content"><span class="list-text list-text--strong">' + goA(r[3], esc(r[1]) + (r[4] ? ' ' + icon('shortcut', 'lexicon-icon-sm') + '<span class="sr-only">(Opens a New Window)</span>' : '')) + '</span>' + (r[2] ? '<span class="list__subtitle">' + r[2] + '</span>' : '') + '</div></li>'; }).join('') + '</ul>'; }
   document.addEventListener('click', function(e){
     var g = e.target.closest('[data-go]'); if (!g) return; e.preventDefault();
     var v = g.getAttribute('data-go'), k = v.split(':')[0], a = v.slice(k.length + 1);
@@ -4867,7 +4867,7 @@
       ids.forEach(function(id){ c.drafted[id] = true; }); cmpAssignMe(ids); c.runDone = true; renderCmp();
       var rows = [];
       ids.forEach(function(id){ var x = CONTENT[id], t = cmpFind(id, c.proj), k = x.d.length + (x.extra || 0);
-        for (var i = 0; i < k; i++) { if (cmpGone(id, i)) continue; var g = gdocFields(id, i); rows.push(['google-drive', g.t, esc(g.s) + ' · ' + esc(t.t), 'gdoc:' + id + ':' + i]); } });
+        for (var i = 0; i < k; i++) { if (cmpGone(id, i)) continue; var g = gdocFields(id, i); rows.push(['google-drive', g.t, esc(g.s) + ' · ' + esc(t.t), opens('Opens ' + g.t + ' in Google Docs, in a new tab.'), true]); } });
       var left = (c.mvpImg || []).concat(mvpNoFit().filter(function(id){ return !c.pick[id]; }));
       bot('Done: I created ' + nc + (nc === 1 ? ' Google Doc' : ' Google Docs') + ' as drafts in a new folder, ' + goA(opens('Opens ' + c.folder + ' in Google Drive, in a new tab.'), esc(c.folder)) + ', linked to ' + (ids.length === 1 ? 'its subtask' : 'their subtasks') + ' and to the project\'s ' + goA('project:assets', 'Assets') + '.' + cmpAssignedTxt() + ' Share them from Google Docs to work with your team or agency.' +
         (left.length ? ' ' + mvpSubs(left) + (left.length === 1 ? ' stays' : ' stay') + ' without a draft.' : ''), madeList(rows));
