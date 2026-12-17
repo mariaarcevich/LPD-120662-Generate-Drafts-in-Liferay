@@ -4776,24 +4776,17 @@
     if (b) { var w = b.closest('[data-sf]'), f = $('.autocomplete__field', w), sp = b.getAttribute('data-sf-pick'), typed = f.value.trim(); f.value = b.textContent; f.disabled = true; sfShow(w, false); var shown = window.__sf[w.getAttribute('data-sf')](sp, typed); if (shown) f.value = shown; return; }
     $$('[data-sf]').forEach(function(w){ if (!w.contains(e.target)) sfShow(w, false); });
   });
-  /* MVP "where": the space (selector, when there are several), then a new folder for the project or the folder selector, opened in that space */
+  /* MVP "where": only the space (selector, when there are several). No folder question: the drafts go in a new folder named after
+     the task, inside a folder named after the project (created the first time). The person can reorganize them later. */
   function stepMvpWhere(){
     var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids);
-    if (spaces.length === 1) { c.space = spaces[0]; stepMvpFolder(); return; } /* only one space: no question, it goes straight to the folder */
+    if (spaces.length === 1) { c.space = spaces[0]; stepMvpFolder(); return; } /* only one space: no question at all */
     bot('Where do I create them? Choose the space:', spaceField(spaces, function(sp){ c.space = sp; user(sp + '.'); think(700, stepMvpFolder); }));
   }
-  function spaceFolders(sp){ var out = []; (function walk(node, path){ Object.keys(node.kids || {}).forEach(function(k){ var pth = path.concat([k]); out.push(pth.join(' › ')); walk(node.kids[k], pth); }); })(CMS_FOLDERS.kids[sp], []); return out; }
   function stepMvpFolder(){
-    var c = cmpS(), sp = c.space, rel = sp === 'Marketing' ? 'Campaigns 2027 › ' + c.name : c.name, nf = sp + ' › ' + rel;
-    /* Clay Autocomplete with a creation action: "Create New Folder" first (primary), then the space's folders, filtered as you type.
-       Creating uses what was typed as the name; with nothing typed, the project's name under Campaigns 2027. */
-    var opts = [{ v:'__new', t:'Create New Folder', cls:'dropdown__item--primary', keep:true }].concat(spaceFolders(sp).map(function(f){ return { v:f, icon:'folder' }; }));
-    bot('In which folder of ' + esc(sp) + '? Or I create a new one for the project.',
-      acField('Folder', 'Search or create a folder', opts, function(v, typed){
-        c.dest = 'space';
-        if (v === '__new') { c.folder = typed ? sp + ' › ' + typed : nf; c.newFolder = true; user(typed ? 'Create a new folder, ' + esc(typed) + '.' : 'Create a new folder.'); think(700, nextStep); return 'New: ' + c.folder.replace(sp + ' › ', ''); }
-        c.folder = sp + ' › ' + v; c.newFolder = false; user('In ' + c.folder + '.');
-        think(700, nextStep); }));
+    var c = cmpS(), task = cmpParent(c.scope, c.proj) || cmpFind(c.scope, c.proj);
+    c.dest = 'space'; c.folder = c.space + ' › ' + c.name + ' › ' + task.t; c.newFolder = true;
+    nextStep();
   }
   function stepMvpCreate(){
     var c = cmpS(), ids = cmpContentIds(), nc = cmpDraftCount(ids);
