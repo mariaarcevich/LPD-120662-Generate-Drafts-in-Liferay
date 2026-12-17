@@ -7262,6 +7262,12 @@ body.ai-chat-expanded { padding-right: 480px; }
 .dropdown__item--ai:focus-visible .dropdown__item-icon,
 .dropdown__item--ai:active .dropdown__item-icon { color: var(--color-chart-purple-d2); }
 
+/* Dropdown item · primary action (Clay Autocomplete `primaryAction` = `dropdown-item text-primary`):
+   the "Create New …" item, first in the menu, never filtered.
+   <li><button class="dropdown__item dropdown__item--primary">Create New Folder</button></li> */
+.dropdown__item--primary,
+.dropdown__item--primary .dropdown__item-icon { color: var(--color-primary); }
+
 /* ─────────────────────────────────────────────────────────────────────────
    Control Menu toggle button, pressed state — LOCAL ADDITION (2026-11-26)
    For header buttons that open a panel (e.g. the AI Assistant): stays

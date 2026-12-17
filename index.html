@@ -2876,7 +2876,7 @@
   }
   function bringReview(){
     var br = BR(), fs = brFiles(), news = brNews(fs);
-    var list = '<ul class="list list--flush">' + fs.map(function(f){
+    var list = '<ul class="list">' + fs.map(function(f){
       var nw = !br.asFiles && ((f.tabs || []).some(function(t){ return t[3]; }) || (f.doc && f.doc[2]));
       return '<li class="list__row"><span class="list__sticker">' + icon(f.ic) + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(f.t) + '</span><span class="list__subtitle">' + brWhat(f) + '</span>' +
         (nw ? '<div class="list__labels">' + label('New Structure', 'info') + '</div>' : f.nope ? '<div class="list__labels">' + label('Not Supported', 'warning') + '</div>' : '') + '</div></li>';
@@ -2894,7 +2894,7 @@
   }
   function bringStructs(){
     var br = BR(), news = brNews(brFiles());
-    var proposal = '<ul class="list list--flush">' + news.map(function(x){ return '<li class="list__row"><span class="list__sticker">' + icon('web-content', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(x[0]) + '</span><span class="list__subtitle">' + x[1].join(' · ') + ' · from ' + esc(x[2]) + '</span></div></li>'; }).join('') + '</ul>';
+    var proposal = '<ul class="list">' + news.map(function(x){ return '<li class="list__row"><span class="list__sticker">' + icon('web-content', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(x[0]) + '</span><span class="list__subtitle">' + x[1].join(' · ') + ' · from ' + esc(x[2]) + '</span></div></li>'; }).join('') + '</ul>';
     bot((news.length === 1 ? esc(news[0][2]) + ' doesn\'t' : news.length + ' files don\'t') + ' fit any structure in Marketing, so I propose creating ' + (news.length === 1 ? 'this structure' : 'these ' + news.length + ' structures') + '. I only create ' + (news.length === 1 ? 'it' : 'them') + ' if you approve:', proposal +
       btns([{ label:'Approve and Create ' + (news.length === 1 ? 'It' : 'Them'), fn:function(){ user(news.length === 1 ? 'Approved. Create it.' : 'Approved. Create them.'); think(1100, function(){
               br.structOk = true; br.basicNew = false; bot('Created ' + news.map(function(x){ return goA(opens('Opens ' + x[0] + ' in Content Structures.'), esc(x[0])); }).join(' and ') + ' in Content Structures.'); think(800, nextStep); }); } },
@@ -3069,7 +3069,7 @@
       S.analyzed = ids; S.inc = {}; S.dec = {};
       ids.forEach(function(id){ var d = docById(id); S.inc[id] = d.kind !== 'skip'; if (newStruct(d)) S.dec[id] = 'create'; });
       var t = createDrafts();
-      var list = '<ul class="list list--flush">' + ids.map(function(id){
+      var list = '<ul class="list">' + ids.map(function(id){
         var d = docById(id);
         return '<li class="list__row"><span class="list__sticker">' + icon(d.icon) + '</span><div class="list__content"><span class="list-text list-text--strong">' + (d.kind === 'skip' ? d.name : goA('contents', d.name)) + '</span><span class="list__subtitle">' + proposal(d) + '</span><div class="list__labels">' + status(d) + '</div></div></li>';
       }).join('') + '</ul>';
@@ -3441,7 +3441,7 @@
   function stepMocksDone(){
     mkS().mode = 'design'; $('#mk-prompt').value = MK_EX.design; mkAnalyze();
     var secs = mkTpls().reduce(function(a, t){ return a + t.map.length; }, 0), nf = newFrags();
-    var list = '<ul class="list list--flush">' + mkTpls().map(function(t){ return '<li class="list__row"><span class="list__sticker">' + icon('page') + '</span><div class="list__content"><span class="list-text list-text--strong">' + t.type + '</span><span class="list__subtitle">' + t.map.map(function(r){ return r[0] + ' → ' + r[1]; }).join(' · ') + '</span></div></li>'; }).join('') + '</ul>';
+    var list = '<ul class="list">' + mkTpls().map(function(t){ return '<li class="list__row"><span class="list__sticker">' + icon('page') + '</span><div class="list__content"><span class="list-text list-text--strong">' + t.type + '</span><span class="list__subtitle">' + t.map.map(function(r){ return r[0] + ' → ' + r[1]; }).join(' · ') + '</span></div></li>'; }).join('') + '</ul>';
     bot('I read the ' + mkTpls().length + ' designs: ' + secs + ' sections. ' + (secs - nf.length) + ' match fragments you already have. ' + nf.length + ' don\'t, so I will create ' + nf.join(', ') + ' from the design system. The copy goes into content structures, so marketing can edit it later without touching the layout.', list);
     setQuick([{ label:'Build the Pages', fn:function(){
       user('Build the pages.');
@@ -4396,7 +4396,7 @@
     var sum = function(l){ return l.reduce(function(a, i){ return a + (i.x.fn || i.x.d.length + (i.x.extra || 0)); }, 0); };
     var rows = [['document-text', sum(conts) + (sum(conts) === 1 ? ' content' : ' contents'), conts.map(function(i){ return i.t.needs.join(', '); }).join(' · '), conts.length],
                 ['picture', sum(files) + (sum(files) === 1 ? ' file' : ' files'), files.map(function(i){ return i.x.fl; }).join(' · '), files.length]].filter(function(r){ return r[3] > 0; });
-    var list = '<ul class="list list--flush">' + rows.map(function(r){ return '<li class="list__row"><span class="list__sticker">' + icon(r[0], r[0] === 'stars' ? '' : 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + r[1] + '</span><span class="list__subtitle">' + r[2] + '</span></div></li>'; }).join('') + '</ul>';
+    var list = '<ul class="list">' + rows.map(function(r){ return '<li class="list__row"><span class="list__sticker">' + icon(r[0], r[0] === 'stars' ? '' : 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + r[1] + '</span><span class="list__subtitle">' + r[2] + '</span></div></li>'; }).join('') + '</ul>';
     var st = c.scope ? { t:Array.isArray(c.scope) ? 'The ' + c.scope.length + ' selected tasks' : cmpFind(c.scope, c.proj).t, many:Array.isArray(c.scope) } : null;
     var n = conts.length + files.length, what = conts.length && files.length ? 'contents or files' : conts.length ? 'content' : 'files';
     var sub = c.scope && !Array.isArray(c.scope) && cmpParent(c.scope, c.proj);
@@ -4418,7 +4418,7 @@
           return '<tr><td class="list-text--strong">' + t.needs.join(', ') + '</td><td><span class="cell-inline">' + esc(x.n) + (cmpIsNew(x) ? label('New', 'info') : '') + '</span></td></tr>'; }).join('') + '</tbody></table>';
       if (!news.length) { c.structOk = true; bot('Every content fits a structure you already have.', folded('Show Which Structure Each Content Uses', table)); think(900, nextStep); return; }
       var fit = ids.length - ids.filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }).length;
-      var proposal = '<ul class="list list--flush">' + news.map(function(x){ return '<li class="list__row"><span class="list__sticker">' + icon('web-content', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + x.n + '</span><span class="list__subtitle">' + x.f.join(' · ') + '</span></div></li>'; }).join('') + '</ul>';
+      var proposal = '<ul class="list">' + news.map(function(x){ return '<li class="list__row"><span class="list__sticker">' + icon('web-content', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + x.n + '</span><span class="list__subtitle">' + x.f.join(' · ') + '</span></div></li>'; }).join('') + '</ul>';
       var nofit = ids.length - fit;
       bot((fit ? fit + (fit === 1 ? ' content fits' : ' contents fit') + ' your structures. ' : '') + (fit ? 'The other ' + nofit + (nofit === 1 ? ' needs ' : ' need ') : nofit === 1 ? 'It needs ' : 'They need ') + (news.length === 1 ? 'a new structure' : news.length + ' new structures') + '. Do I create ' + (news.length === 1 ? 'it' : 'them') + '?', proposal + folded('Show Which Structure Each Content Uses', table) +
         btns([{ label:'Approve and Create ' + (news.length === 1 ? 'It' : 'Them'), fn:function(){ user(news.length === 1 ? 'Approved. Create it.' : 'Approved. Create them.'); think(1200, function(){
@@ -4430,7 +4430,7 @@
   /* The person declined the new structures: ask what to do with the contents that don't fit, instead of deciding for them */
   function structDeclined(news){
     var c = cmpS(), left = cmpContentIds().filter(function(id){ return CMP_STRUCT[id] && cmpIsNew(CMP_STRUCT[id]); }), one = left.length === 1;
-    var list = '<ul class="list list--flush">' + left.map(function(id){ var t = cmpFind(id, c.proj);
+    var list = '<ul class="list">' + left.map(function(id){ var t = cmpFind(id, c.proj);
       return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.needs.join(', ')) + '</span><span class="list__subtitle">' + esc(t.t) + ' · needs ' + esc(CMP_STRUCT[id].n) + '</span></div></li>'; }).join('') + '</ul>';
     bot('OK. Do I create ' + (one ? 'that content' : 'those ' + left.length + ' contents') + ' as Basic Content, with the text in a single field, or leave ' + (one ? 'it' : 'them') + ' out?', list +
       btns([{ label:'Use Basic Content', kind:'secondary', ai:false, fn:function(){ user('Use Basic Content.'); think(900, function(){
@@ -4516,9 +4516,9 @@
     var nc = cmpDraftCount(cmpContentIds()), nf = cmpFileCount(cmpFileIds()), one = nc + nf === 1;
     var rows = ids.map(function(id){ var t = cmpFind(id, c.proj), x = CONTENT[id], its = items.filter(function(it){ return it.id === id; }); if (!its.length) return '';
       var names = its.map(function(it){ return esc(it.t); }), k = x.img ? cmpFileCount([id]) : its.length;
-      return '<li class="list__row"><span class="list__sticker">' + icon(x.img ? 'picture' : 'document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.t) + '</span><span class="list__subtitle">' + names.slice(0, 3).join(', ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + '</span></div><div class="list__actions">' + label(k + (x.img ? (k === 1 ? ' File' : ' Files') : (k === 1 ? ' Draft' : ' Drafts')), 'secondary') + '</div></li>'; }).join('');
+      return '<li class="list__row"><span class="list__sticker">' + icon(x.img ? 'picture' : 'document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.t) + '</span><span class="list__subtitle">' + names.slice(0, 3).join(' · ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + '</span></div><div class="list__actions">' + label(k + (x.img ? (k === 1 ? ' File' : ' Files') : (k === 1 ? ' Draft' : ' Drafts')), 'secondary') + '</div></li>'; }).join('');
     var m = bot((one ? 'This is the ' + cmpWhat(nc, nf) + ' I would create.' : 'These are the ' + cmpWhat(nc, nf) + ' I would create.') + ' Change or remove any of them.',
-      '<ul class="list list--flush">' + rows + '</ul>' + btns([{ label:'Review the Titles', ai:false, fn:function(){ reviewOpen(); return 'keep'; } },
+      '<ul class="list">' + rows + '</ul>' + btns([{ label:'Review the Titles', ai:false, fn:function(){ reviewOpen(); return 'keep'; } },
         { label:'The Titles Look Good', kind:'secondary', ai:false, fn:function(){ c.reviewed = true; user('The titles look good.'); think(800, nextStep); } }]));
     m.classList.add('reviewask');
   }
@@ -4673,8 +4673,8 @@
     var head = function(t){ return '<header class="section section--sm"><h3 class="section__title">' + t + '</h3></header>'; };
     var where = drive ? 'Google Drive' : esc(c.space || 'Marketing');
     bot('This is what I can create' + (cant.length ? ', and what I can\'t' : '') + ':',
-      '<div class="stack stack--sm">' + head('I Can Create in ' + where) + '<ul class="list list--flush">' + can.join('') + '</ul></div>' +
-      (cant.length ? '<div class="stack stack--sm">' + head('I Can\'t Create in ' + where) + '<ul class="list list--flush">' + cant.join('') + '</ul></div>' : '') +
+      '<div class="stack stack--sm">' + head('I Can Create in ' + where) + '<ul class="list">' + can.join('') + '</ul></div>' +
+      (cant.length ? '<div class="stack stack--sm">' + head('I Can\'t Create in ' + where) + '<ul class="list">' + cant.join('') + '</ul></div>' : '') +
       btns(cant.length
         ? [{ label:'Create Them, with the Scripts', icon:'stars', fn:function(){ c.canOk = true; c.scriptsNow = true; user('Create them, with the scripts.'); think(800, nextStep); } },
            { label:'Skip the Scripts', kind:'secondary', ai:false, fn:function(){ c.canOk = true; c.scriptsNow = false; user('Skip the scripts.'); think(800, nextStep); } }]
@@ -4738,8 +4738,8 @@
       c.what = 'contents'; cmpPicked(); c.mvpImg = cmpFileIds(); c.mvpImg.forEach(function(id){ c.pick[id] = false; });
       var ids = cmpContentIds(), nofit = mvpNoFit(), n = ids.length;
       if (!n) { c.runDone = true; bot(esc(sc.t) + ' doesn\'t need any content I can create yet.' + (c.mvpImg.length ? ' I can\'t create images.' : '')); return; }
-      var list = '<ul class="list list--flush">' + ids.map(function(id){ var t = cmpFind(id, c.proj), x = CMP_STRUCT[id], no = x && cmpIsNew(x);
-        return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.t) + '</span><span class="list__subtitle">' + (no ? 'Needs ' + esc(x.n) + ': no structure for it' : esc(CONTENT[id].d.map(function(r){ return draftStruct(id, r); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(', '))) + '</span></div></li>'; }).join('') + '</ul>';
+      var list = '<ul class="list">' + ids.map(function(id){ var t = cmpFind(id, c.proj), x = CMP_STRUCT[id], no = x && cmpIsNew(x);
+        return '<li class="list__row"><span class="list__sticker">' + icon('document-text', 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(t.t) + '</span><span class="list__subtitle">' + (no ? 'Needs ' + esc(x.n) + ': no structure for it' : esc(CONTENT[id].d.map(function(r){ return draftStruct(id, r); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(' · '))) + '</span></div></li>'; }).join('') + '</ul>';
       var intro = (sub ? esc(sc.t) + ' needs content.' : esc(sc.t) + ' has ' + n + (n === 1 ? ' subtask that needs' : ' subtasks that need') + ' content.') +
         (c.mvpImg.length ? ' I can\'t create images, so ' + mvpSubs(c.mvpImg) + ' stays without a draft.' : '');
       if (!nofit.length) { c.structOk = true; bot(intro + ' It all fits your structures:', list); think(900, nextStep); return; }
@@ -4755,12 +4755,12 @@
     }, 1800);
   }
   /* An autocomplete in a chat message (type to filter), for lists that can be long: spaces, folders. Picking an option answers.
-     opts: [{ v, t, icon?, keep? }] — keep = always shown (e.g. the create-a-new-folder option), followed by a divider. */
+     opts: [{ v, t, icon?, cls?, keep? }] — keep = never filtered: the Clay primaryAction ("Create New Folder"), first in the menu.
+     fn(value, typedText) may return the text to leave in the field. */
   function acField(lbl, ph, opts, fn){
     var id = 'sf' + (++Chat.n);
     (window.__sf = window.__sf || {})[id] = fn;
-    var items = opts.map(function(o){ return '<li' + (o.keep ? ' data-sf-keep' : '') + '><button class="dropdown__item" type="button" role="option" data-sf-pick="' + esc(o.v) + '">' + (o.icon ? icon(o.icon, 'dropdown__item-icon') : '') + esc(o.t || o.v) + '</button></li>' +
-      (o.keep ? '<li class="dropdown__divider" role="separator" data-sf-keep></li>' : ''); }).join('');
+    var items = opts.map(function(o){ return '<li' + (o.keep ? ' data-sf-keep' : '') + '><button class="dropdown__item' + (o.cls ? ' ' + o.cls : '') + '" type="button" role="option" data-sf-pick="' + esc(o.v) + '">' + (o.icon ? icon(o.icon, 'dropdown__item-icon') : '') + esc(o.t || o.v) + '</button></li>'; }).join('');
     return '<div class="input input--sm" data-sf="' + id + '"><label class="input__label" for="' + id + '">' + lbl + '</label><div class="autocomplete">' +
       '<input class="input__field autocomplete__field" type="text" id="' + id + '" placeholder="' + ph + '" autocomplete="off" role="combobox" aria-expanded="false">' +
       '<span class="autocomplete__caret">' + icon('caret-double-l') + '</span></div>' +
@@ -4773,7 +4773,7 @@
     $$('[data-sf-pick]', w).forEach(function(b){ var li = b.parentNode; if (li.hasAttribute('data-sf-keep')) return; var on = b.textContent.toLowerCase().indexOf(q) > -1; li.style.display = on ? '' : 'none'; if (on) any = true; }); sfShow(w, true); });
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-sf-pick]');
-    if (b) { var w = b.closest('[data-sf]'), f = $('.autocomplete__field', w), sp = b.getAttribute('data-sf-pick'); f.value = b.textContent; f.disabled = true; sfShow(w, false); window.__sf[w.getAttribute('data-sf')](sp); return; }
+    if (b) { var w = b.closest('[data-sf]'), f = $('.autocomplete__field', w), sp = b.getAttribute('data-sf-pick'), typed = f.value.trim(); f.value = b.textContent; f.disabled = true; sfShow(w, false); var shown = window.__sf[w.getAttribute('data-sf')](sp, typed); if (shown) f.value = shown; return; }
     $$('[data-sf]').forEach(function(w){ if (!w.contains(e.target)) sfShow(w, false); });
   });
   /* MVP "where": the space (selector, when there are several), then a new folder for the project or the folder selector, opened in that space */
@@ -4785,12 +4785,14 @@
   function spaceFolders(sp){ var out = []; (function walk(node, path){ Object.keys(node.kids || {}).forEach(function(k){ var pth = path.concat([k]); out.push(pth.join(' › ')); walk(node.kids[k], pth); }); })(CMS_FOLDERS.kids[sp], []); return out; }
   function stepMvpFolder(){
     var c = cmpS(), sp = c.space, rel = sp === 'Marketing' ? 'Campaigns 2027 › ' + c.name : c.name, nf = sp + ' › ' + rel;
-    var opts = [{ v:'__new', t:'New Folder: ' + rel, icon:'plus', keep:true }].concat(spaceFolders(sp).map(function(f){ return { v:f, icon:'folder' }; }));
+    /* Clay Autocomplete with a creation action: "Create New Folder" first (primary), then the space's folders, filtered as you type.
+       Creating uses what was typed as the name; with nothing typed, the project's name under Campaigns 2027. */
+    var opts = [{ v:'__new', t:'Create New Folder', cls:'dropdown__item--primary', keep:true }].concat(spaceFolders(sp).map(function(f){ return { v:f, icon:'folder' }; }));
     bot('In which folder of ' + esc(sp) + '? Or I create a new one for the project.',
-      acField('Folder', 'Search folders in ' + esc(sp), opts, function(v){
+      acField('Folder', 'Search or create a folder', opts, function(v, typed){
         c.dest = 'space';
-        if (v === '__new') { c.folder = nf; c.newFolder = true; user('Create a new folder.'); }
-        else { c.folder = sp + ' › ' + v; c.newFolder = false; user('In ' + c.folder + '.'); }
+        if (v === '__new') { c.folder = typed ? sp + ' › ' + typed : nf; c.newFolder = true; user(typed ? 'Create a new folder, ' + esc(typed) + '.' : 'Create a new folder.'); think(700, nextStep); return 'New: ' + c.folder.replace(sp + ' › ', ''); }
+        c.folder = sp + ' › ' + v; c.newFolder = false; user('In ' + c.folder + '.');
         think(700, nextStep); }));
   }
   function stepMvpCreate(){
