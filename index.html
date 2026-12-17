@@ -4861,7 +4861,7 @@
     var folder = extA(c.folder, c.folder + ' in Google Drive');
     var txt = par ? 'I wrote the drafts of this subtask in Google Drive, in ' + folder + ': ' + docs.map(function(d){ return extA(d, d + ' in Google Docs'); }).join(', ') + '.'
                   : 'I wrote the drafts of ' + subs.length + (subs.length === 1 ? ' subtask' : ' subtasks') + ' in Google Drive, ' + docs.length + ' Google Docs in ' + folder + '.';
-    return '<li class="list__row"><span class="list__sticker"><span class="sticker sticker--circle sticker--info" aria-hidden="true">PR</span></span><div class="list__content"><span class="cell-inline"><span class="list-text list-text--strong">Paula Rocha</span><span class="label label--sm label--ai">' + icon('stars', 'lexicon-icon-sm') + 'AI Generated</span></span><span class="list__subtitle">Just Now</span><span class="list-text">' + txt + '</span></div></li>';
+    return '<li class="list__row"><span class="list__sticker"><span class="sticker sticker--circle sticker--info" aria-hidden="true">PR</span></span><div class="list__content"><span class="cell-inline"><span class="list-text list-text--strong">Paula Rocha</span><span class="content-label content-label--sm content-label--1">' + icon('stars', 'lexicon-icon-sm') + 'AI Generated</span></span><span class="list__subtitle">Just Now</span><span class="list-text">' + txt + '</span></div></li>';
   }
   function stepGdocsLink(){
     bot('To create files in Google Drive, link your Google account. You do it once.',
