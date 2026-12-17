@@ -4329,7 +4329,7 @@
     window.scrollTo(0, 0);
   }
   function cmpEditDraft(id, i){
-    if (cmpS().dest === 'gdocs') return gdocOpen(id, i);
+    if (cmpS().dest === 'gdocs') { var gf = gFiles(id)[i] || gFiles(id)[0]; return toast('Opens ' + gf.t + ' in ' + GKIND[gf.k][1] + ', in a new tab.', 'info'); }  /* no preview: Google files open in Google Drive */
     var c = cmpS(), t = cmpFind(id, c.proj), x = CONTENT[id], r0 = x.d[Math.min(i, x.d.length - 1)], r = [cmpTitle(id, i), r0[1]], st = draftStruct(id, r0), drive = c.dest === 'drive';
     var sheet = drive && st !== 'Basic Content';
     openDraftEditor({ t:r[0], s:st, fields:draftValues(st, r, id), body:r[1], ai:true, sync:drive, sheet:sheet, reviewer:t.who || P().name,
