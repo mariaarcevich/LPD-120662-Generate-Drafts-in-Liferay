@@ -2488,7 +2488,7 @@
   var CTX = {
     cms:   { label:'Marketing › Contents', icon:'catalog', hello:'Hi Ana. You are in Marketing › Contents. What do you need?' },
     aihub: { label:'AI Hub › Agent Builder', icon:'magic', hello:'Hi Ana. You are in AI Hub › Agent Builder. What do you need?' },
-    cmp:   { label:'Projects', icon:'archive', hello:'Hi Ana. I can plan a project from your campaign idea, or complete its tasks by writing their drafts in Liferay. Share a document, tell me what you need, or ask me to complete a task.' },
+    cmp:   { label:'Projects', icon:'archive', hello:'Hi Ana. I can plan a project from your campaign idea, or complete its tasks by writing their drafts. Share a document, tell me what you need, or ask me to complete a task.' },
     make:  { label:'Site Generator', icon:'magic', hello:'Hi Ana. I can help you set up the generation, bring documents from Google Drive as references and, once the pages exist, refine them. Try commands like "Make the banner smaller" or "Use 3 images in the carousel".' }
   };
   var GOALS = {
@@ -2530,7 +2530,7 @@
     setTimeout(function(){ m.remove(); if (sid === Chat.sid) fn(); }, ms);
   }
   /* Chat buttons are always pill-shaped; the ones that make the AI do the work (create, generate, analyze, suggest) use the AI tone */
-  var AI_BTN = /^(Add a Task|Add as References|Approve and Create|Bring Them In|Build the Pages|Configure It for Me|Contents and Files|Only Contents|Only the Site|Create It in CMP Too|Create Them Here|Create the Project|Draft the Site|Generate the Pages|Learn from These|Rebuild These|Suggest Owners|Use This Brief|Use Basic Content Instead|Yes, |No, in Liferay)/;
+  var AI_BTN = /^(Add a Task|Add as References|Approve and Create|Bring Them In|Build the Pages|Configure It for Me|Contents and Files|Only Contents|Only the Site|Create It in CMP Too|Create Them Here|Create the Project|Draft the Site|Generate the Pages|Learn from These|Rebuild These|Suggest Owners|Use This Brief|Use Basic Content Instead|Yes, |No, Create Them Here)/;
   /* Details the reader already knows stay folded in the message: a link button toggles them */
   function folded(label, html){
     return '<div class="accordion"><button class="accordion__header" type="button" aria-expanded="false" data-fold>' + label + icon('angle-right') + '</button><div class="accordion__body" hidden>' + html + '</div></div>';
@@ -3554,7 +3554,7 @@
     T('t2','Landing Page','Marcos Pereira','Jun 25, 2027',[],[
       T('s21','Write the landing copy in pt-BR','Ana Souza','May 7, 2027',['Landing Copy']),
       T('s22','Design the hero banner and images','Bruno Alves','May 14, 2027',['Banner','Images']),
-      T('s23','Build the page in Liferay','Marcos Pereira','Jun 11, 2027',['Site Page']),
+      T('s23','Build the page','Marcos Pereira','Jun 11, 2027',['Site Page']),
       T('s24','Translate to en-US and es-ES','Ana Souza','Jun 16, 2027',['Translations']),
       AI(T('s25','Legal review of the rates and travel insurance terms','Rafael Lima','Jun 18, 2027',['Legal Note']), 'Rates and insurance terms always need a Legal review.')]),
     T('t3','Email Sequence','Ana Souza','Jun 30, 2027',[],[
@@ -4331,7 +4331,7 @@
       srcIcon:drive ? 'google-drive' : repo ? 'repository' : 'upload', srcLabel:'Source', src:esc(r.from) + (drive ? ' ' + label('In Sync', 'success') + ' <span class="muted">Both ways</span>' : repo ? ' ' + label('Linked', 'info') + ' <span class="muted">' + BR_REPO + '</span>' : ' <span class="muted">Uploaded copy, not synced</span>'),
       note:drive ? '<strong>Synced with Google Drive, Both Ways.</strong> This content is ' + (st !== 'Basic Content' ? 'a row of the ' + esc(r.from) + ' sheet' : 'the ' + esc(r.from) + ' doc') + '. Edit it here or in Google Drive: each change shows up in the other place as a new version for review.'
         : repo ? '<strong>Brought In from ' + BR_REPO + '.</strong> It stays linked to ' + esc(r.from) + ': when the original changes there, this content gets a new version for review.'
-        : '<strong>Brought In from ' + esc(r.from) + '.</strong> It is a copy: changes to the file on your computer don\'t reach Liferay.' });
+        : '<strong>Brought In from ' + esc(r.from) + '.</strong> It is a copy: changes to the file on your computer aren\'t synced.' });
   }
   document.addEventListener('click', function(e){
     var de = e.target.closest('[data-cmp-edit]'); if (de) { e.preventDefault(); var p = de.getAttribute('data-cmp-edit').split(':'); cmpEditDraft(p[0], +p[1]); return; }
@@ -4409,7 +4409,7 @@
         : [{ label:'Yes, Create It', icon:'stars', fn:function(){ c.what = 'both'; cmpPicked(); user('Yes, create it.'); think(900, nextStep); } }].concat(items.length > 1 ? [choose] : [])));
   }
   function stepStructures(){
-    var c = cmpS(), m = working('Checking the content structures in Liferay...'), sid = Chat.sid;
+    var c = cmpS(), m = working('Checking the content structures...'), sid = Chat.sid;
     setTimeout(function(){
       m.remove(); if (sid !== Chat.sid) return;
       var ids = cmpContentIds(), news = cmpNewStructs();
@@ -4496,10 +4496,10 @@
     setTimeout(function(){
       m.remove(); if (sid !== Chat.sid) return;
       var picked = cmpPicked(), found = picked.filter(function(id){ return EXISTING[id]; }), rest = picked.length - found.length;
-      if (!found.length) { c.searched = true; bot('Nothing in Liferay fits these subtasks yet, so I create everything new.'); think(800, nextStep); return; }
+      if (!found.length) { c.searched = true; bot('Nothing fits these subtasks yet, so I create everything new.'); think(800, nextStep); return; }
       var nc = found.filter(function(id){ return !EXISTING[id].img; }).length, nf = found.filter(function(id){ return EXISTING[id].img; }).reduce(function(a, id){ return a + EXISTING[id].n; }, 0);
       var rows = found.map(function(id){ var ex = EXISTING[id]; return { id:id, on:true, t:esc(ex.t), sub:esc(ex.type) + ' · ' + esc(ex.where) + ' · for ' + esc(cmpFind(id, c.proj).t) + '. ' + esc(ex.why) + '.' }; });
-      bot('I found ' + cmpWhat(nc, nf) + ' in Liferay you can reuse. Do I link ' + (found.length === 1 ? 'it' : 'them') + ' instead of creating new ones?', checks('ex', rows) +
+      bot('I found ' + cmpWhat(nc, nf) + ' you can reuse. Do I link ' + (found.length === 1 ? 'it' : 'them') + ' instead of creating new ones?', checks('ex', rows) +
         btns([{ label:found.length === 1 ? 'Use It' : 'Use the Selected Ones', ai:true, fn:function(mm){ var ids = checked(mm, 'ex'); if (!ids.length) return false; user(ids.length === found.length ? (found.length === 1 ? 'Use it.' : 'Use them.') : 'Use the selected ones.'); think(1000, function(){
                 c.linked = c.linked || {}; c.linkedNow = ids; ids.forEach(function(id){ c.linked[id] = EXISTING[id]; c.pick[id] = false; }); c.searched = true; renderCmp();
                 var done = ids.map(function(id){ var ex = EXISTING[id]; return goA(opens('Opens ' + ex.t + ' in ' + ex.where + '.'), esc(ex.t)) + ' to ' + goA('task:' + id, esc(cmpFind(id, c.proj).t)); }).join(' and ');
@@ -4565,9 +4565,9 @@
   function stepWhere(){
     var c = cmpS();
     if (cmpHasDrive() && c.dest !== 'liferay') {
-      var m = bot('Marketing is connected to Google Drive. Do I create them there, in a new folder in sync with Liferay?',
+      var m = bot('Marketing is connected to Google Drive. Do I create them there, in a new folder that stays in sync?',
         btns([{ label:'Yes, in Google Drive', icon:'google-drive', kind:'secondary', fn:function(){ c.dest = 'drive'; c.space = 'Marketing'; user('Yes, in Google Drive.'); think(800, nextStep); } },
-              { label:'No, in Liferay', kind:'secondary', fn:function(){ c.dest = 'liferay'; user('No, create them in Liferay.'); think(800, stepWhere); } }]));
+              { label:'No, Create Them Here', kind:'secondary', fn:function(){ c.dest = 'liferay'; user('No, create them here.'); think(800, stepWhere); } }]));
       return;
     }
     var nf = 'Marketing › Campaigns 2027 › ' + c.name;
@@ -4639,14 +4639,14 @@
   var GOOGLE_ACCOUNT = 'paula.rocha@bancosol.example';
   function stepGoogleLink(){
     var c = cmpS();
-    bot('To create files in Google Drive, link your Google account to Liferay. You do it once, and you can unlink it anytime.',
+    bot('To create files in Google Drive, link your Google account. You do it once, and you can unlink it anytime.',
       btns([{ label:'Link Google Account', icon:'google', fn:function(){
           user('Link my Google account.');
           var m = working('Waiting for you to sign in with Google and allow access...'), sid = Chat.sid;
           setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return;
-            S.gLinked = true; bot('Linked: Liferay can now create files in Google Drive as ' + GOOGLE_ACCOUNT + '.'); think(800, nextStep); }, 2200);
+            S.gLinked = true; bot('Linked: I can now create files in Google Drive as ' + GOOGLE_ACCOUNT + '.'); think(800, nextStep); }, 2200);
         } },
-        { label:'Create Them in Liferay Instead', kind:'secondary', ai:false, fn:function(){ c.dest = 'liferay'; user('Create them in Liferay instead.'); think(800, stepWhere); } }]));
+        { label:'Create Them Here Instead', kind:'secondary', ai:false, fn:function(){ c.dest = 'liferay'; user('Create them here instead.'); think(800, stepWhere); } }]));
   }
   function cmpScriptIds(){
     var c = cmpS(), l = []; c.scripted = c.scripted || {};
@@ -4707,7 +4707,7 @@
     var c = cmpS(), ci = ids.filter(function(id){ return !CONTENT[id].img && id !== 's33'; }), fi = ids.filter(function(id){ return CONTENT[id].img; }), seg = ids.indexOf('s33') > -1;
     var people = {}; ids.forEach(function(id){ var t = cmpFind(id, c.proj); if (t.who) people[t.who] = 1; });
     var sheets = ci.filter(function(id){ var st = CMP_STRUCT[id]; return st && !(c.basic && c.basic[st.n]); }).length, docs = ci.filter(function(id){ return CONTENT[id].d.some(function(r){ return draftStruct(id, r) === 'Basic Content'; }); }).length;
-    var where = c.dest === 'drive' ? 'Google Drive, in ' + goA(opens('Opens Marketing (Shared Drive) › ' + c.name + ' in Google Drive, in a new tab.'), 'Marketing (Shared Drive) › ' + esc(c.name)) + ', in sync with Liferay (' + [sheets ? 'structured contents as ' + sheets + ' Google Sheet' + (sheets === 1 ? '' : 's') : '', docs ? 'basic ones as Google Docs' : '', fi.length ? 'images as files' : ''].filter(Boolean).join(', ') + ')'
+    var where = c.dest === 'drive' ? 'Google Drive, in ' + goA(opens('Opens Marketing (Shared Drive) › ' + c.name + ' in Google Drive, in a new tab.'), 'Marketing (Shared Drive) › ' + esc(c.name)) + ', kept in sync (' + [sheets ? 'structured contents as ' + sheets + ' Google Sheet' + (sheets === 1 ? '' : 's') : '', docs ? 'basic ones as Google Docs' : '', fi.length ? 'images as files' : ''].filter(Boolean).join(', ') + ')'
       : c.folder ? (c.newFolder ? 'a new folder, ' : '') + goA('contents', esc(c.folder)) : (c.space || 'Marketing') + ' (' + goA('contents', 'Contents') + (fi.length ? ' and ' + goA(opens('Opens Files in ' + (c.space || 'Marketing') + '.'), 'Files') : '') + ')';
     var made = ids.map(function(id){ var t = cmpFind(id, c.proj), x = CONTENT[id], n = x.img ? cmpFileCount([id]) : cmpDraftCount([id]); return [x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'web-content', t.t, n + (x.img ? (n === 1 ? ' file' : ' files') : n === 1 ? ' draft' : ' drafts') + (cmpSkipN(id) ? '' : ' · ' + esc(t.needs.join(', '))), 'task:' + id]; });
     bot('Done: I created ' + cmpDraftCount(ci) + (cmpDraftCount(ci) === 1 ? ' content' : ' contents') + (fi.length ? ' and ' + cmpFileCount(fi) + ' files' : '') + ' as draft' + (cmpDraftCount(ci) + cmpFileCount(fi) === 1 ? '' : 's') + ' in ' + where + (ids.length === 1 ? ' and attached it to its subtask.' : ' and attached each one to its subtask.') +
