@@ -3740,8 +3740,8 @@
     // Assets: what is attached to this task (AI drafts land on their subtask)
     var rows = [], total = 0;
     if (c.linked && c.linked[t.id]) { total = c.linked[t.id].n; rows = [exRow(c.linked[t.id], '')]; }
+    /* Google Drive files are not assets of the task: the only link between them is the comment */
     if (x && x.d && c.drafted[t.id] && c.dest === 'gdocs' && !x.img) {
-      rows = gFiles(t.id).map(function(f, fi){ return '<tr><td><span class="cell-inline">' + icon(GKIND[f.k][2], 'muted') + '<a href="#" class="table__title" data-cmp-edit="' + t.id + ':' + fi + '">' + esc(f.t) + '</a></span></td><td>' + person('Paula Rocha') + '</td><td>' + GKIND[f.k][0] + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'; }); total = rows.length;
     } else if (x && x.d && c.drafted[t.id]) {
       total = x.img ? (x.fn || x.d.length) : x.d.length + (x.extra || 0);
       rows = x.d.map(function(r, ri){ return '<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' || c.dest === 'gdocs' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + t.id + '"' : 'data-cmp-edit="' + t.id + ':' + ri + '"') + '>' + esc(r[0]) + '</a></span></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(t.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'; });
@@ -4232,7 +4232,7 @@
     if (!t.needs.length) return TASK_DLV[t.id] ? '<span class="row">' + label(TASK_DLV[t.id], 'secondary') + '</span>' : '<span class="muted">—</span>';
     var c = cmpS(), x = CONTENT[t.id];
     if (mode === 'project' && c.linked && c.linked[t.id]) { var ex = c.linked[t.id]; return '<span class="row"><a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a>' + label('Existing', 'secondary') + '</span>'; }
-    if (mode === 'project' && c.drafted[t.id]) return '<span class="row">' + (c.dest === 'drive' || c.dest === 'gdocs' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-draft="' + t.id + '">' + (t.needs.length ? t.needs.join(', ') : c.dest === 'gdocs' ? esc(gFiles(t.id)[0].t) : '') + '</a>' + (c.scripted && c.scripted[t.id] && t.id === 's43' ? '<a href="#" class="table__title" data-cmp-script="s43">Reel Storyboards</a>' : '') + label('Draft', 'secondary') + '</span>';
+    if (mode === 'project' && c.drafted[t.id] && c.dest !== 'gdocs') return '<span class="row">' + (c.dest === 'drive' || c.dest === 'gdocs' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-draft="' + t.id + '">' + (t.needs.length ? t.needs.join(', ') : c.dest === 'gdocs' ? esc(gFiles(t.id)[0].t) : '') + '</a>' + (c.scripted && c.scripted[t.id] && t.id === 's43' ? '<a href="#" class="table__title" data-cmp-script="s43">Reel Storyboards</a>' : '') + label('Draft', 'secondary') + '</span>';
     if (mode === 'project' && x && x.k === 'later') return '<span class="row">' + label(t.needs[0], 'secondary') + '<span class="muted">After Launch</span></span>';
     if (mode === 'project' && t.id === 's23' && c.scripted && c.scripted.s23) return '<span class="row">' + (c.dest === 'drive' ? icon('google-drive', 'muted') : '') + '<a href="#" class="table__title" data-cmp-script="s23">Page Script</a>' + label('Draft', 'secondary') + '<button class="btn btn--link btn--sm" type="button" data-toast-site>Open Site Generator</button></span>';
     if (mode === 'project' && t.id === 's23') return '<span class="row">' + label('Site Page', 'secondary') + '<button class="btn btn--link btn--sm" type="button" data-toast-site>Open Site Generator</button></span>';
@@ -4484,7 +4484,7 @@
       var tg = CMP_TAGS[k.id] || [3,3];
       if (c.linked && c.linked[k.id]) { var ex = c.linked[k.id]; rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon(ex.img ? 'picture' : 'document-text', 'muted') + '<a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a></span></td><td>' + person(ex.by) + '</td><td>' + esc(ex.type) + '</td><td>' + SPACE_CELL + '</td><td>3 Months Ago</td><td>' + label('Approved', 'success') + '</td>' + KEBAB + '</tr>' }); return; }
       var x = CONTENT[k.id]; if (!(x && x.d && drafted[k.id])) return;
-      if (c.dest === 'gdocs' && !x.img) { gFiles(k.id).forEach(function(f, fi){ rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon(GKIND[f.k][2], 'muted') + '<a href="#" class="table__title" data-cmp-edit="' + k.id + ':' + fi + '">' + esc(f.t) + '</a></span></td><td>' + AI_AUTHOR + '</td><td>' + GKIND[f.k][0] + '</td><td>My Drive</td><td>1 Minute Ago</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>' }); }); return; }
+      if (c.dest === 'gdocs' && !x.img) return;  /* Google Drive files are not project assets */
       cmpItems([k.id]).forEach(function(it){ var ri = it.i, r = x.d[Math.min(ri, x.d.length - 1)]; if (cmpGone(k.id, ri)) return;
         rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' || c.dest === 'gdocs' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + k.id + '"' : 'data-cmp-edit="' + k.id + ':' + ri + '"') + '>' + esc(cmpTitle(k.id, ri)) + '</a></span></td><td>' + AI_AUTHOR + '</td><td>' + cmpAssetType(k.id, x.img ? null : r) + '</td><td>' + (c.dest === 'gdocs' ? 'My Drive' : SPACE_CELL) + '</td><td>1 Minute Ago</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>' }); });
     }); });
@@ -4919,7 +4919,7 @@
       var rows = [];
       ids.forEach(function(id){ var t = cmpFind(id, c.proj); gFiles(id).forEach(function(f){ rows.push([GKIND[f.k][2], f.t, GKIND[f.k][0] + ' · ' + esc(t.t), opens('Opens ' + f.t + ' in ' + GKIND[f.k][1] + ', in a new tab.'), true]); }); });
       var left = c.mvpImg || [];
-      bot('Done: I created ' + cnt + ' as drafts in a new folder, ' + goA(opens('Opens ' + c.folder + ' in Google Drive, in a new tab.'), esc(c.folder)) + ', linked to ' + (ids.length === 1 ? 'its subtask' : 'their subtasks') + ' and to the project\'s ' + goA('project:assets', 'Assets') + '.' + cmpAssignedTxt() + ' Share ' + (one ? 'it' : 'them') + ' from Google Drive to work with your team or agency.' +
+      bot('Done: I created ' + cnt + ' as drafts in a new folder, ' + goA(opens('Opens ' + c.folder + ' in Google Drive, in a new tab.'), esc(c.folder)) + ', and added ' + (one ? 'its link' : 'their links') + ' in a comment on ' + (ids.length === 1 ? 'its subtask' : 'their subtasks') + '.' + cmpAssignedTxt() + ' Share ' + (one ? 'it' : 'them') + ' from Google Drive to work with your team or agency.' +
         (left.length ? ' ' + mvpSubs(left) + (left.length === 1 ? ' stays' : ' stay') + ' without a draft.' : ''), madeList(rows));
       setQuick([]);
     }, 3000);
