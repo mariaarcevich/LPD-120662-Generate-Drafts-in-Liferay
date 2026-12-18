@@ -4952,15 +4952,15 @@
     { id:'i1', t:'Landing Copy · pt-BR', k:'doc', task:'s21', parts:[['Hero','Banner',['Headline','Text','Call to Action']],['Benefits','Benefit',['Title','Description']],['FAQ','FAQ',['Question','Answer']]], items:[['Banner',1],['Benefit',3],['FAQ',5]] },
     { id:'i2', t:'Emails · Teaser, Launch and Reminder', k:'doc', task:'s31', parts:[['Email 1, 2 and 3','Email',['Subject','Preheader','Body','Call to Action']]], items:[['Email',3]], empty:'Email 3 has no preheader, so that field stays empty' },
     { id:'i3', t:'Ad Variations', k:'sheet', task:'s52', parts:[['Columns of each row','Ad',['Headline','Text','Call to Action','Link']]], items:[['Ad',6]] },
-    { id:'i4', t:'Airport Stands — Flyer Copy', k:'doc', basic:true },
+    { id:'i4', t:'Airport Stands — Flyer Copy', k:'doc', newStruct:'Flyer', parts:[['Stand 1, 2 and 3','Flyer',['Headline','Text','Offer','Call to Action','Stand']]], items:[['Flyer',3]] },
     { id:'i5', t:'Goals and Budget · Stakeholder Presentation', k:'slides', no:true }
   ];
-  var IMP_TITLES = { Banner:BR_TITLES.Banner, Benefit:BR_TITLES.Benefit, FAQ:BR_TITLES.FAQ, Email:BR_TITLES.Email, Ad:BR_TITLES.Ad };
+  var IMP_TITLES = { Banner:BR_TITLES.Banner, Benefit:BR_TITLES.Benefit, FAQ:BR_TITLES.FAQ, Email:BR_TITLES.Email, Ad:BR_TITLES.Ad, Flyer:['Flyer · Guarulhos Airport Stand','Flyer · Galeão Airport Stand','Flyer · Brasília Airport Stand'] };
   function IMP(){ return S.imp || (S.imp = {}); }
   function impDoc(id){ return IMP_DOCS.filter(function(d){ return d.id === id; })[0]; }
-  function impDocs(){ var m = IMP(); return (m.ids || []).map(impDoc).filter(function(d){ return !(d.basic && m.basic === false); }); }
-  function impN(d){ return d.basic ? 1 : d.items.reduce(function(a, x){ return a + x[1]; }, 0); }
-  function impWhat(d){ var n = impN(d); return d.basic ? '1 Basic Content' : n + (n === 1 ? ' content' : ' contents') + ': ' + d.items.map(function(x){ return x[1] + ' ' + x[0]; }).join(', '); }
+  function impDocs(){ var m = IMP(); return (m.ids || []).map(impDoc).filter(function(d){ return !(d.newStruct && m.struct === false); }); }
+  function impN(d){ return d.items.reduce(function(a, x){ return a + x[1]; }, 0); }
+  function impWhat(d){ var n = impN(d); return n + (n === 1 ? ' content' : ' contents') + ': ' + d.items.map(function(x){ return x[1] + ' ' + x[0]; }).join(', '); }
   function impFolder(){ return S.space + ' › Sol Viagens — Férias de Julho'; }
   function impStart(t){
     var c = cmpS(), m = S.imp = { said:t };
@@ -4975,7 +4975,7 @@
     if (!S.gLinked) return stepGdocsLink();
     if (!m.ids) return impPick();
     if (!m.read) return impRead();
-    if (impDocs().some(function(d){ return d.basic; }) && m.basic == null) return impBasic();
+    if (impDocs().some(function(d){ return d.newStruct; }) && m.struct == null) return impStruct();
     if (!m.space) return impSpace();
     return impCreate();
   }
@@ -5003,20 +5003,21 @@
       var ds = m.ids.map(impDoc);
       var list = '<ul class="list">' + ds.map(function(d){
         return '<li class="list__row"><span class="list__sticker">' + icon(GKIND[d.k][2], 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(d.t) + '</span><span class="list__subtitle">' +
-          (d.basic ? 'No structure fits it' : impWhat(d) + (d.empty ? ' · ' + d.empty : '')) + '</span>' +
-          (d.basic ? '<div class="list__labels">' + label('No Structure', 'warning') + '</div>' : d.empty ? '<div class="list__labels">' + label('1 Empty Field', 'warning') + '</div>' : '') + '</div></li>';
+          impWhat(d) + (d.empty ? ' · ' + d.empty : '') + (d.newStruct ? ' · No structure fits it, so it needs a new one' : '') + '</span>' +
+          (d.newStruct ? '<div class="list__labels">' + label('New Structure', 'info') + '</div>' : d.empty ? '<div class="list__labels">' + label('1 Empty Field', 'warning') + '</div>' : '') + '</div></li>';
       }).join('') + '</ul>';
       var map = folded('Show How the Fields Map', '<table class="table table--list table--rounded"><thead><tr><th>In the Document</th><th>Structure</th><th>Fields</th></tr></thead><tbody>' +
-        ds.filter(function(d){ return !d.basic; }).map(function(d){ return d.parts.map(function(p){ return '<tr><td>' + esc(d.t) + ' › ' + esc(p[0]) + '</td><td class="list-text--strong nowrap">' + p[1] + '</td><td>' + p[2].join(' · ') + '</td></tr>'; }).join(''); }).join('') + '</tbody></table>');
+        ds.map(function(d){ return d.parts.map(function(p){ return '<tr><td>' + esc(d.t) + ' › ' + esc(p[0]) + '</td><td class="list-text--strong nowrap">' + p[1] + (d.newStruct ? ' (New)' : '') + '</td><td>' + p[2].join(' · ') + '</td></tr>'; }).join(''); }).join('') + '</tbody></table>');
       bot('This is how they map to your structures:', list + map);
       think(700, nextStep);
     }, 2400);
   }
-  function impBasic(){
-    var m = IMP(), d = impDocs().filter(function(x){ return x.basic; })[0];
-    bot(esc(d.t) + ' doesn\'t fit any structure. Import it as Basic Content, with the whole text in one field, or leave it out?',
-      btns([{ label:'Use Basic Content', kind:'secondary', ai:false, fn:function(){ m.basic = true; user('Use Basic Content.'); think(700, nextStep); } },
-            { label:'Leave It Out', kind:'secondary', ai:false, fn:function(){ m.basic = false; user('Leave it out.'); think(700, nextStep); } }]));
+  /* No structure fits: the structure-creation agent proposes one from the document's blocks, so everything imports as structured content */
+  function impStruct(){
+    var m = IMP(), d = impDocs().filter(function(x){ return x.newStruct; })[0], f = d.parts[0][2];
+    bot('No structure fits <strong>' + esc(d.t) + '</strong>. I can create a ' + d.newStruct + ' structure for it, with ' + f.slice(0, -1).join(', ') + ' and ' + f[f.length - 1] + ' fields.',
+      btns([{ label:'Create It', kind:'secondary', ai:false, fn:function(){ m.struct = true; user('Create it.'); think(700, nextStep); } },
+            { label:'Leave It Out', kind:'secondary', ai:false, fn:function(){ m.struct = false; user('Leave it out.'); think(700, nextStep); } }]));
   }
   /* Where: in Contents, the space the person is in; from a project, the space (asked only when there are several) */
   function impSpace(){
@@ -5031,14 +5032,14 @@
       w.remove(); if (sid !== Chat.sid) return;
       m.done = true; S.brought = (S.brought || []);
       ds.forEach(function(d){
-        if (d.basic) { S.brought.push({ t:d.t, s:'Basic Content', by:P().name, src:'gdrive', from:d.t, doc:d.id }); return; }
+        if (d.newStruct && STRUCTURES.indexOf(d.newStruct) < 0) STRUCTURES.push(d.newStruct);
         d.items.forEach(function(x){ (IMP_TITLES[x[0]] || []).slice(0, x[1]).forEach(function(tt){ S.brought.push({ t:tt, s:x[0], by:P().name, src:'gdrive', from:d.t, doc:d.id }); }); });
       });
       renderContents();
       var folder = impFolder(), fLink = goA(m.mode === 'cms' ? 'contents' : opens('Opens ' + folder + ' in Contents.'), esc(folder));
       var rows = ds.map(function(d){ var k = -1; S.brought.forEach(function(r, i){ if (k < 0 && r.doc === d.id) k = i; });
-        return [d.basic ? 'forms' : 'web-content', d.t, impWhat(d), d.basic || d.items[0][1] === 1 ? 'bredit:' + k : m.mode === 'cms' ? 'contents' : opens('Opens ' + d.t + ' contents in ' + folder + '.')]; });
-      bot('Done: I imported ' + n + ' contents as drafts into a new folder, ' + fLink + '. The documents stay in Google Drive as they are.' + (ds.some(function(d){ return d.empty; }) ? ' Fill in the empty preheader in Email 3.' : ''), madeList(rows));
+        return ['web-content', d.t, impWhat(d), d.items[0][1] === 1 ? 'bredit:' + k : m.mode === 'cms' ? 'contents' : opens('Opens ' + d.t + ' contents in ' + folder + '.')]; });
+      bot('Done: I imported ' + n + ' contents as drafts into a new folder, ' + fLink + '. The documents stay in Google Drive as they are.' + (m.struct ? ' I also created the ' + goA(opens('Opens Flyer in Content Structures.'), 'Flyer') + ' structure.' : '') + (ds.some(function(d){ return d.empty; }) ? ' Fill in the empty preheader in Email 3.' : ''), madeList(rows));
       if (m.mode === 'cms') return;
       var w2 = working('Adding them to the tasks...'), sid2 = Chat.sid;
       setTimeout(function(){
