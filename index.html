@@ -1919,7 +1919,7 @@
   };
   function P(){ return PERSONAS[S.persona] || PERSONAS.ana; }
   function applyPersona(){ $$('[data-persona-avatar]').forEach(function(a){ a.textContent = P().ini; a.setAttribute('aria-label', P().name); }); }
-  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks', g20:'Paula · Complete a Task Without a Structure', g23:'Paula · Complete a Task in Google Drive', g21:'Paula · Complete a Task in Google Drive, Account Linked', g22:'Paula · A Task That Needs a Presentation, in Google Drive', g24:'Paula · Ask in the Chat for Google Drive' };
+  var GUIDED = { g9:'The Whole Project', g18:'One Task', g19:'Selected Tasks' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g16:'Paula · Two Documents Disagree', g17:'Paula · A File Without Context', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository', g18:'Paula · Complete One Task', g19:'Paula · Complete Selected Tasks', g20:'Paula · Complete a Task Without a Structure', g23:'Paula · Complete a Task in Google Drive', g21:'Paula · Complete a Task in Google Drive, Account Linked', g22:'Paula · A Task That Needs a Presentation, in Google Drive', g24:'Paula · Ask in the Chat for Google Drive', g25:'Paula · Import from Google Drive into Contents', g26:'Paula · Import from Google Drive into a Project', g27:'Paula · Import from Google Drive into a Task' };
   function setFlow(step){
     if (typeof step === 'number' && Chat.guided) return;
     $('#flow-text').textContent = typeof step === 'string' ? 'Guided · ' + GUIDED[step] : 'Flow Step ' + step + ' of 8';
@@ -1954,7 +1954,7 @@
     });
     (S.brought || []).forEach(function(r, k){
       html += '<tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select ' + esc(r.t) + '"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td>' +
-        '<td><span class="cell-inline">' + icon(r.s === 'Basic Content' ? 'forms' : 'web-content') + '<a href="#" data-br-edit="' + k + '">' + esc(r.t) + '</a>' + (r.sync ? '<span class="muted" title="Synced with Google Drive" aria-label="Synced with Google Drive" role="img">' + icon('google-drive', 'lexicon-icon-sm') + '</span>' : r.src === 'repo' ? '<span class="muted" title="Linked to ' + BR_REPO + '" aria-label="Linked to ' + BR_REPO + '" role="img">' + icon('repository', 'lexicon-icon-sm') + '</span>' : '') + label('New', 'info') + '</span></td>' +
+        '<td><span class="cell-inline">' + icon(r.s === 'Basic Content' ? 'forms' : 'web-content') + '<a href="#" data-br-edit="' + k + '">' + esc(r.t) + '</a>' + (r.src === 'gdrive' ? '<span class="muted" title="Imported from Google Drive" aria-label="Imported from Google Drive" role="img">' + icon('google-drive', 'lexicon-icon-sm') + '</span>' : r.sync ? '<span class="muted" title="Synced with Google Drive" aria-label="Synced with Google Drive" role="img">' + icon('google-drive', 'lexicon-icon-sm') + '</span>' : r.src === 'repo' ? '<span class="muted" title="Linked to ' + BR_REPO + '" aria-label="Linked to ' + BR_REPO + '" role="img">' + icon('repository', 'lexicon-icon-sm') + '</span>' : '') + label('New', 'info') + '</span></td>' +
         '<td>' + esc(r.s) + '</td><td>' + esc(r.by) + '</td><td class="nowrap">Today, 11:20 AM</td><td class="nowrap">' + label('Draft', 'secondary') + '</td><td><span class="muted">--</span></td></tr>';
     });
     if (!S.filtered) EXISTING.forEach(function(r){
@@ -2650,6 +2650,7 @@
     if (Chat.ctx === 'make' && /brief|campa/i.test(t)) { startGoal('brief', t); return; }
     if (Chat.wait === 'update' && Chat.ctx === 'cmp') { updateText(t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && /update|new material|notes|actualiz|material nuevo|nota/i.test(t)) { startGoal('update', t); return; }
+    if (impOn() && /import|importa/i.test(t) && /google|drive/i.test(t)) { impStart(t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && AGENT_SCOPE !== 'briefing' && gdocsOn() && /google|drive/i.test(t) && cmpTaskIn(t)) { cmpFromPrompt(t); return; }
     if (Chat.ctx === 'cmp' && cmpS().created && AGENT_SCOPE !== 'briefing' && /content|conte|draft|redact|genera|escrib|write/i.test(t)) { startGoal('content', t); return; }
     if (Chat.ctx === 'cmp' && /idea|ide|task|tare|project|proye|plan|campa/i.test(t)) { startGoal('idea', t); return; }
@@ -2725,6 +2726,7 @@
   }
   function nextStep(){
     if (Chat.goal === 'bring') return bringNext();
+    if (Chat.goal === 'imp') return impNext();
     if (Chat.goal === 'brand') {
       if (!S.brand) { if (!S.brandSpaceSet) return stepBrandSpace(); if (!signedIn) return stepGoogleRead(); return stepBrand(); }
       bot(S.space + ' follows Banco Sol Brand Voice from now on: the writing assistant, translations and every import. Bringing documents from Google Drive is done from the space in Liferay CMS.');
@@ -3747,6 +3749,7 @@
       rows = x.d.map(function(r, ri){ return '<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' || c.dest === 'gdocs' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + t.id + '"' : 'data-cmp-edit="' + t.id + ':' + ri + '"') + '>' + esc(r[0]) + '</a></span></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(t.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'; });
       if (total > x.d.length) rows.push('<tr><td colspan="5"><a href="#" data-cmp-draft="' + t.id + '">And ' + (total - x.d.length) + ' more</a></td></tr>');
     }
+    if (c.imp && c.imp[t.id]) { c.imp[t.id].forEach(function(r){ var k = S.brought.indexOf(r); rows.push('<tr><td><span class="cell-inline">' + icon('web-content', 'muted') + '<a href="#" class="table__title" data-br-edit="' + k + '">' + esc(r.t) + '</a></span></td><td>' + person(r.by) + '</td><td>' + esc(r.s) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'); }); total += c.imp[t.id].length; }
     $('#cmp-t-assets-title').textContent = 'Assets (' + total + ')';
     $('#cmp-t-assets').innerHTML = rows.length
       ? '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 40%;">Title</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
@@ -4469,7 +4472,7 @@
               bot('OK: ' + subs + (one ? ' stays' : ' stay') + ' without a draft.'); think(800, nextStep); }); } }]));
   }
   /* Contents and files already in Liferay that fit a subtask: the agent offers to link them instead of creating new ones (like the content gap analysis) */
-  var EXISTING = {
+  var EXISTING_FIT = {
     s25:{ t:'Aviso Legal — Milhas e Seguro Viagem', type:'Legal Note', where:'Legal › Legal Notes', by:'Juliana Costa', n:1, why:'Covers the double-miles terms and the travel insurance. Legal approved it 2 weeks ago' },
     s43:{ t:'Verão 2026 — Carousel', type:'6 Images', where:'Marketing › Files › Campaigns 2026', by:'Bruno Alves', n:6, img:true, why:'Made for the same audience in the Verão 2026 campaign, in the brand palette' }
   };
@@ -4483,6 +4486,7 @@
     c.proj.forEach(function(t){ [t].concat(t.kids || []).forEach(function(k){
       var tg = CMP_TAGS[k.id] || [3,3];
       if (c.linked && c.linked[k.id]) { var ex = c.linked[k.id]; rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon(ex.img ? 'picture' : 'document-text', 'muted') + '<a href="#" class="table__title" data-go="' + esc(opens('Opens ' + ex.t + ' in ' + ex.where + '.')) + '">' + esc(ex.t) + '</a></span></td><td>' + person(ex.by) + '</td><td>' + esc(ex.type) + '</td><td>' + SPACE_CELL + '</td><td>3 Months Ago</td><td>' + label('Approved', 'success') + '</td>' + KEBAB + '</tr>' }); return; }
+      if (c.imp && c.imp[k.id]) c.imp[k.id].forEach(function(r){ var bi = S.brought.indexOf(r); rows.push({ p:tg[0], f:tg[1], html:'<tr><td><span class="cell-inline">' + icon('web-content', 'muted') + '<a href="#" class="table__title" data-br-edit="' + bi + '">' + esc(r.t) + '</a></span></td><td>' + person(r.by) + '</td><td>' + esc(r.s) + '</td><td>' + SPACE_CELL + '</td><td>1 Minute Ago</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>' }); });
       var x = CONTENT[k.id]; if (!(x && x.d && drafted[k.id])) return;
       if (c.dest === 'gdocs' && !x.img) return;  /* Google Drive files are not project assets */
       cmpItems([k.id]).forEach(function(it){ var ri = it.i, r = x.d[Math.min(ri, x.d.length - 1)]; if (cmpGone(k.id, ri)) return;
@@ -4522,14 +4526,14 @@
     var c = cmpS(), m = working('Looking for content you already have...'), sid = Chat.sid;
     setTimeout(function(){
       m.remove(); if (sid !== Chat.sid) return;
-      var picked = cmpPicked(), found = picked.filter(function(id){ return EXISTING[id]; }), rest = picked.length - found.length;
+      var picked = cmpPicked(), found = picked.filter(function(id){ return EXISTING_FIT[id]; }), rest = picked.length - found.length;
       if (!found.length) { c.searched = true; bot('Nothing fits these subtasks yet, so I create everything new.'); think(800, nextStep); return; }
-      var nc = found.filter(function(id){ return !EXISTING[id].img; }).length, nf = found.filter(function(id){ return EXISTING[id].img; }).reduce(function(a, id){ return a + EXISTING[id].n; }, 0);
-      var rows = found.map(function(id){ var ex = EXISTING[id]; return { id:id, on:true, t:esc(ex.t), sub:esc(ex.type) + ' · ' + esc(ex.where) + ' · for ' + esc(cmpFind(id, c.proj).t) + '. ' + esc(ex.why) + '.' }; });
+      var nc = found.filter(function(id){ return !EXISTING_FIT[id].img; }).length, nf = found.filter(function(id){ return EXISTING_FIT[id].img; }).reduce(function(a, id){ return a + EXISTING_FIT[id].n; }, 0);
+      var rows = found.map(function(id){ var ex = EXISTING_FIT[id]; return { id:id, on:true, t:esc(ex.t), sub:esc(ex.type) + ' · ' + esc(ex.where) + ' · for ' + esc(cmpFind(id, c.proj).t) + '. ' + esc(ex.why) + '.' }; });
       bot('I found ' + cmpWhat(nc, nf) + ' you can reuse. Do I link ' + (found.length === 1 ? 'it' : 'them') + ' instead of creating new ones?', checks('ex', rows) +
         btns([{ label:found.length === 1 ? 'Use It' : 'Use the Selected Ones', ai:true, fn:function(mm){ var ids = checked(mm, 'ex'); if (!ids.length) return false; user(ids.length === found.length ? (found.length === 1 ? 'Use it.' : 'Use them.') : 'Use the selected ones.'); think(1000, function(){
-                c.linked = c.linked || {}; c.linkedNow = ids; ids.forEach(function(id){ c.linked[id] = EXISTING[id]; c.pick[id] = false; }); c.searched = true; renderCmp();
-                var done = ids.map(function(id){ var ex = EXISTING[id]; return goA(opens('Opens ' + ex.t + ' in ' + ex.where + '.'), esc(ex.t)) + ' to ' + goA('task:' + id, esc(cmpFind(id, c.proj).t)); }).join(' and ');
+                c.linked = c.linked || {}; c.linkedNow = ids; ids.forEach(function(id){ c.linked[id] = EXISTING_FIT[id]; c.pick[id] = false; }); c.searched = true; renderCmp();
+                var done = ids.map(function(id){ var ex = EXISTING_FIT[id]; return goA(opens('Opens ' + ex.t + ' in ' + ex.where + '.'), esc(ex.t)) + ' to ' + goA('task:' + id, esc(cmpFind(id, c.proj).t)); }).join(' and ');
                 var left = cmpPicked().length;
                 if (!left) c.runDone = true;
                 bot('Linked ' + done + '. ' + (left ? 'Now I create what\'s missing.' : 'There is nothing left to create.'));
@@ -4831,6 +4835,7 @@
     c.proj.forEach(function(k){ [k].concat(k.kids || []).forEach(function(x){ if (q.indexOf(x.t.toLowerCase()) > -1 && (!best || x.t.length > best.t.length)) best = x; }); });
     return best ? best.id : (c.view === 'task' && c.task ? c.task : null); }
   function cmpFromPrompt(t){ var id = cmpTaskIn(t); cmpComplete(id, t); var c = cmpS(); c.mvpPick = true; c.dest = 'gdocs'; }
+  function impOn(){ return AGENT_SCOPE === 'import' || AGENT_SCOPE === null; }
   function gdocsOn(){ return AGENT_SCOPE === 'gdocs' || AGENT_SCOPE === null; }
   function stepMvpWhere(){
     var c = cmpS(), spaces = Object.keys(CMS_FOLDERS.kids), one = spaces.length === 1;
@@ -4902,7 +4907,7 @@
     return '<li class="list__row"><span class="list__sticker"><span class="sticker sticker--circle sticker--info" aria-hidden="true">PR</span></span><div class="list__content"><span class="cell-inline"><span class="list-text list-text--strong">Paula Rocha</span><span class="content-label content-label--sm content-label--1">' + icon('stars', 'lexicon-icon-sm') + 'AI Generated</span></span><span class="list__subtitle">Just Now</span><span class="list-text">' + txt + '</span></div></li>';
   }
   function stepGdocsLink(){
-    bot('To create files in Google Drive, link your Google account. You do it once.',
+    bot((Chat.goal === 'imp' ? 'To import from Google Drive' : 'To create files in Google Drive') + ', link your Google account. You do it once.',
       btns([{ label:'Link Google Account', icon:'google', kind:'secondary', ai:false, fn:function(){
         user('Link my Google account.');
         var m = working('Waiting for you to sign in with Google and allow access...'), sid = Chat.sid;
@@ -4939,6 +4944,116 @@
   }
 
   /* ═════════ Flow switcher ═════════ */
+  /* ═════════ Import from Google Drive as structured content (LPD-120664, MVP) ═════════
+     Asked in the chat, from anywhere. The agent always imports into Contents first (drafts, one content per block that fits
+     a structure); when the person is in a project or a task, it then adds each content to the subtask it belongs to. */
+  var IMP_DRIVE = 'My Drive › Sol Viagens — Férias de Julho';
+  var IMP_DOCS = [
+    { id:'i1', t:'Landing Copy · pt-BR', k:'doc', task:'s21', parts:[['Hero','Banner',['Headline','Text','Call to Action']],['Benefits','Benefit',['Title','Description']],['FAQ','FAQ',['Question','Answer']]], items:[['Banner',1],['Benefit',3],['FAQ',5]] },
+    { id:'i2', t:'Emails · Teaser, Launch and Reminder', k:'doc', task:'s31', parts:[['Email 1, 2 and 3','Email',['Subject','Preheader','Body','Call to Action']]], items:[['Email',3]], empty:'Email 3 has no preheader, so that field stays empty' },
+    { id:'i3', t:'Ad Variations', k:'sheet', task:'s52', parts:[['Columns of each row','Ad',['Headline','Text','Call to Action','Link']]], items:[['Ad',6]] },
+    { id:'i4', t:'Airport Stands — Flyer Copy', k:'doc', basic:true },
+    { id:'i5', t:'Goals and Budget · Stakeholder Presentation', k:'slides', no:true }
+  ];
+  var IMP_TITLES = { Banner:BR_TITLES.Banner, Benefit:BR_TITLES.Benefit, FAQ:BR_TITLES.FAQ, Email:BR_TITLES.Email, Ad:BR_TITLES.Ad };
+  function IMP(){ return S.imp || (S.imp = {}); }
+  function impDoc(id){ return IMP_DOCS.filter(function(d){ return d.id === id; })[0]; }
+  function impDocs(){ var m = IMP(); return (m.ids || []).map(impDoc).filter(function(d){ return !(d.basic && m.basic === false); }); }
+  function impN(d){ return d.basic ? 1 : d.items.reduce(function(a, x){ return a + x[1]; }, 0); }
+  function impWhat(d){ var n = impN(d); return d.basic ? '1 Basic Content' : n + (n === 1 ? ' content' : ' contents') + ': ' + d.items.map(function(x){ return x[1] + ' ' + x[0]; }).join(', '); }
+  function impFolder(){ return S.space + ' › Sol Viagens — Férias de Julho'; }
+  function impStart(t){
+    var c = cmpS(), m = S.imp = { said:t };
+    var toContents = /content/i.test(t) && !/project|task|tarea|proye/i.test(t);
+    m.mode = Chat.ctx !== 'cmp' || !c.created || toContents ? 'cms' : c.view === 'task' && c.task ? 'task' : 'project';
+    if (m.mode === 'task') { var tk = cmpFind(c.task, c.proj), par = cmpParent(tk.id, c.proj); m.task = par ? par.id : tk.id; }
+    Chat.goal = 'imp'; Chat.wait = null; setQuick([]); user(t); think(900, nextStep);
+  }
+  function impNext(){
+    var m = IMP();
+    if (m.done) { bot('Those documents are already in Contents.'); return; }
+    if (!S.gLinked) return stepGdocsLink();
+    if (!m.ids) return impPick();
+    if (!m.read) return impRead();
+    if (impDocs().some(function(d){ return d.basic; }) && m.basic == null) return impBasic();
+    if (!m.space) return impSpace();
+    return impCreate();
+  }
+  /* Which documents: in a task, the ones its subtasks point to; otherwise the folder the person named (or the project's) */
+  function impPick(){
+    var m = IMP(), c = cmpS();
+    if (m.mode === 'task') {
+      var kids = cmpFind(m.task, c.proj).kids.map(function(k){ return k.id; });
+      m.ids = IMP_DOCS.filter(function(d){ return kids.indexOf(d.task) > -1; }).map(function(d){ return d.id; });
+      var ds = m.ids.map(impDoc);
+      bot(cmpFind(m.task, c.proj).t + ' has ' + (ds.length === 1 ? '1 document' : ds.length + ' documents') + ' in Google Drive: ' + ds.map(function(d){ return '<strong>' + esc(d.t) + '</strong>'; }).join(', ') + '.');
+      return impRead();
+    }
+    var rows = IMP_DOCS.filter(function(d){ return !d.no; }).map(function(d){
+      var sub = GKIND[d.k][0] + (m.mode === 'project' ? ' · ' + (d.task ? 'For ' + esc(cmpFind(d.task, c.proj).t) : 'For no task') : '');
+      return { id:d.id, t:esc(d.t), sub:sub, on:true }; });
+    bot('These are in <strong>' + esc(IMP_DRIVE) + '</strong>' + (m.mode === 'project' ? ', the project\'s folder' : '') + '. I can\'t import the presentation: slides can\'t become contents.',
+      checks('imp', rows) + btns([{ label:'Import Them', icon:'stars', fn:function(msg){ var ids = checked(msg, 'imp'); if (!ids.length) return false; m.ids = ids; user(ids.length === 1 ? 'Import it.' : 'Import these ' + ids.length + '.'); impRead(); } }]));
+  }
+  /* The mapping: each document, the structure its blocks go to and how many contents; fields that didn't map are flagged */
+  function impRead(){
+    var m = IMP(), w = working('Reading ' + (m.ids.length === 1 ? '1 document' : m.ids.length + ' documents') + '...'), sid = Chat.sid;
+    setTimeout(function(){
+      w.remove(); if (sid !== Chat.sid) return; m.read = true;
+      var ds = m.ids.map(impDoc);
+      var list = '<ul class="list">' + ds.map(function(d){
+        return '<li class="list__row"><span class="list__sticker">' + icon(GKIND[d.k][2], 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + esc(d.t) + '</span><span class="list__subtitle">' +
+          (d.basic ? 'No structure fits it' : impWhat(d) + (d.empty ? ' · ' + d.empty : '')) + '</span>' +
+          (d.basic ? '<div class="list__labels">' + label('No Structure', 'warning') + '</div>' : d.empty ? '<div class="list__labels">' + label('1 Empty Field', 'warning') + '</div>' : '') + '</div></li>';
+      }).join('') + '</ul>';
+      var map = folded('Show How the Fields Map', '<table class="table table--list table--rounded"><thead><tr><th>In the Document</th><th>Structure</th><th>Fields</th></tr></thead><tbody>' +
+        ds.filter(function(d){ return !d.basic; }).map(function(d){ return d.parts.map(function(p){ return '<tr><td>' + esc(d.t) + ' › ' + esc(p[0]) + '</td><td class="list-text--strong nowrap">' + p[1] + '</td><td>' + p[2].join(' · ') + '</td></tr>'; }).join(''); }).join('') + '</tbody></table>');
+      bot('This is how they map to your structures:', list + map);
+      think(700, nextStep);
+    }, 2400);
+  }
+  function impBasic(){
+    var m = IMP(), d = impDocs().filter(function(x){ return x.basic; })[0];
+    bot(esc(d.t) + ' doesn\'t fit any structure. Import it as Basic Content, with the whole text in one field, or leave it out?',
+      btns([{ label:'Use Basic Content', kind:'secondary', ai:false, fn:function(){ m.basic = true; user('Use Basic Content.'); think(700, nextStep); } },
+            { label:'Leave It Out', kind:'secondary', ai:false, fn:function(){ m.basic = false; user('Leave it out.'); think(700, nextStep); } }]));
+  }
+  /* Where: in Contents, the space the person is in; from a project, the space (asked only when there are several) */
+  function impSpace(){
+    var m = IMP(), spaces = Object.keys(CMS_FOLDERS.kids);
+    if (m.mode === 'cms' || spaces.length === 1) { m.space = S.space = m.mode === 'cms' ? 'Marketing' : spaces[0]; return impCreate(); }
+    bot('Which space do they go to?', spaceField(spaces, function(sp){ m.space = S.space = sp; user(sp + '.'); think(700, nextStep); }));
+  }
+  function impCreate(){
+    var m = IMP(), ds = impDocs(), n = ds.reduce(function(a, d){ return a + impN(d); }, 0), c = cmpS();
+    var w = working('Importing ' + n + ' contents...'), sid = Chat.sid;
+    setTimeout(function(){
+      w.remove(); if (sid !== Chat.sid) return;
+      m.done = true; S.brought = (S.brought || []);
+      ds.forEach(function(d){
+        if (d.basic) { S.brought.push({ t:d.t, s:'Basic Content', by:P().name, src:'gdrive', from:d.t, doc:d.id }); return; }
+        d.items.forEach(function(x){ (IMP_TITLES[x[0]] || []).slice(0, x[1]).forEach(function(tt){ S.brought.push({ t:tt, s:x[0], by:P().name, src:'gdrive', from:d.t, doc:d.id }); }); });
+      });
+      renderContents();
+      var folder = impFolder(), fLink = goA(m.mode === 'cms' ? 'contents' : opens('Opens ' + folder + ' in Contents.'), esc(folder));
+      var rows = ds.map(function(d){ var k = -1; S.brought.forEach(function(r, i){ if (k < 0 && r.doc === d.id) k = i; });
+        return [d.basic ? 'forms' : 'web-content', d.t, impWhat(d), d.basic || d.items[0][1] === 1 ? 'bredit:' + k : m.mode === 'cms' ? 'contents' : opens('Opens ' + d.t + ' contents in ' + folder + '.')]; });
+      bot('Done: I imported ' + n + ' contents as drafts into a new folder, ' + fLink + '. The documents stay in Google Drive as they are.' + (ds.some(function(d){ return d.empty; }) ? ' Fill in the empty preheader in Email 3.' : ''), madeList(rows));
+      if (m.mode === 'cms') return;
+      var w2 = working('Adding them to the tasks...'), sid2 = Chat.sid;
+      setTimeout(function(){
+        w2.remove(); if (sid2 !== Chat.sid) return;
+        c.imp = c.imp || {};
+        var to = ds.filter(function(d){ return d.task; }), none = ds.filter(function(d){ return !d.task; });
+        to.forEach(function(d){ c.imp[d.task] = S.brought.filter(function(r){ return r.doc === d.id; }); });
+        renderCmp();
+        var trows = to.map(function(d){ var k = cmpFind(d.task, c.proj), par = cmpParent(d.task, c.proj);
+          return ['web-content', k.t, impN(d) + ' contents · in ' + esc(folder + ' › ' + par.t), 'task:' + d.task]; });
+        bot('I added them to their subtasks, as assets, and moved them to a folder per task:', madeList(trows));
+        if (none.length) think(500, function(){ bot(none.map(function(d){ return esc(d.t); }).join(' and ') + (none.length === 1 ? ' isn\'t' : ' aren\'t') + ' for any task, so ' + (none.length === 1 ? 'it stays' : 'they stay') + ' only in ' + fLink + '.'); });
+      }, 2200);
+    }, 3000);
+  }
   function go(step){
     closeModals(); closeMenus(); $('#toast').hidden = true; reset(); chatClose();
     Chat.guided = typeof step === 'string'; setFlow(step); applyPersona();
@@ -4954,8 +5069,8 @@
       if (step === 'g5') { S.persona = 'bruno'; S.brand = { docs:2, rules:13 }; applyPersona(); showView('make'); renderMake(); chatOpen('make', 'mock'); }
       if (step === 'g7' || step === 'g15' || step === 'g16') { if (step === 'g16') cmpS().conflict = true; S.persona = 'paula'; S.connected = true; S.brand = { docs:2, rules:13 }; applyPersona(); showView('cmp'); chatOpen('cmp', 'idea');
         if (step === 'g15') setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = IDEA_NO_DUE; f.focus(); } }, 60); }
-      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23' || step === 'g24') {
-        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11' || step === 'g21' || step === 'g22'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23' || step === 'g24'; S.brand = { docs:2, rules:13 }; applyPersona();
+      if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14' || step === 'g17' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23' || step === 'g24' || step === 'g25' || step === 'g26' || step === 'g27') {
+        S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11' || step === 'g21' || step === 'g22' || step === 'g26' || step === 'g27'; S.noDrive = step === 'g9' || step === 'g18' || step === 'g19' || step === 'g20' || step === 'g21' || step === 'g22' || step === 'g23' || step === 'g24' || step === 'g25' || step === 'g26' || step === 'g27'; S.brand = { docs:2, rules:13 }; applyPersona();
         var c8 = cmpS(); c8.file = true; c8.planned = true; ['t5','s51','s52'].forEach(function(id){ cmpFind(id).sug = 'Lucas Martins'; });
         c8.proj = JSON.parse(JSON.stringify(c8.plan)); c8.created = true; c8.view = 'project'; c8.tab = 'tasks'; c8.suggested = true; c8.assigned = true;
         c8.proj.forEach(function(t){ t.who = t.sug; t.kids.forEach(function(k){ k.who = k.sug; }); });
@@ -4968,6 +5083,12 @@
         else if (step === 'g20') { showView('cmp'); cmpComplete('t3'); }
         else if (step === 'g21' || step === 'g23') { showView('cmp'); cmpComplete('t2'); cmpS().mvpPick = true; }
         else if (step === 'g22') { showView('cmp'); cmpComplete('t1'); cmpS().mvpPick = true; }
+        else if (step === 'g25' || step === 'g26' || step === 'g27') {
+          var ip = { g25:'Import the Sol Viagens — Férias de Julho folder from Google Drive into Contents.', g26:'Import the project\u2019s documents from Google Drive.', g27:'Import this task\u2019s documents from Google Drive.' }[step];
+          if (step === 'g25') { showView('contents'); renderContents(); chatOpen('cms'); }
+          else { if (step === 'g27') { c8.view = 'task'; c8.task = 't3'; } showView('cmp'); chatOpen('cmp'); }
+          setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = ip; f.focus(); } }, 60);
+        }
         else if (step === 'g24') { showView('cmp'); chatOpen('cmp'); setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = 'Write the drafts for the Landing Page task in Google Drive.'; f.focus(); } }, 60); }
         else if (step === 'g19') { showView('cmp'); var c19 = cmpS(); c19.sel = { t3:true, t4:true }; renderCmp(); }
         else { showView('cmp'); chatOpen('cmp', 'content'); }
